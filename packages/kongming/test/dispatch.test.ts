@@ -130,77 +130,107 @@ function projectDispatchEvent(
   return { node, state };
 }
 
-await test(
-  "T5：同轮收尾提示的输出保留在目标会话，回流原答",
-  options,
-  async () => {
-    const businessAnswer = "杭州晴";
-    const maintenanceAnswer = "记忆已保存";
-    const answer = (request: GenerateOptions) => {
-      if (!isTargetRequest(request)) return textResponse("孔明已记录");
-      return textResponse(
-        request.messages.some(
-          (message) =>
-            message.role === "user" &&
-            message.source?.kind === "kongming-memory-v1:reminder",
-        )
-          ? maintenanceAnswer
-          : businessAnswer,
-      );
-    };
-    await singleSession(
-      [dispatch, answer, answer, answer, answer],
-      async (host) => {
-        const reminded = new Set<number>();
-        const off = host.ctx.on("agent/turn-stopping", ({ agent, turn }) => {
-          if (agent === host.agent || reminded.has(turn)) return;
-          reminded.add(turn);
-          agent.steer(
-            createUserMessage({
-              source: {
-                kind: "kongming-memory-v1:reminder",
-                form: "instructions",
-                sessionId: agent.session.id,
-                turn,
-              },
-              content: [{ type: "text", text: "请保存本轮记忆。" }],
-            }),
-          );
-        });
+await test("T5：记忆收尾仍在运行时原答已回流", options, async () => {
+  const businessAnswer = "通";
+  const maintenanceAnswer = "记忆已保存";
+  const gate = Promise.withResolvers<void>();
+  const maintenanceStarted = Promise.withResolvers<void>();
+  const answer = async function* (request: GenerateOptions) {
+    if (!isTargetRequest(request)) {
+      yield* textResponse("孔明已记录");
+      return;
+    }
+    const hasReminder = request.messages.some(
+      (message) =>
+        message.role === "user" &&
+        message.source?.kind === "kongming-memory-v1:reminder",
+    );
+    if (hasReminder) {
+      maintenanceStarted.resolve();
+      await gate.promise;
+    }
+    yield* textResponse(hasReminder ? maintenanceAnswer : businessAnswer);
+  };
+  await singleSession(
+    [dispatch, answer, answer, answer, answer],
+    async (host) => {
+      const reminded = new Set<number>();
+      const off = host.ctx.on("agent/turn-stopping", ({ agent, turn }) => {
+        if (agent === host.agent || reminded.has(turn)) return;
+        reminded.add(turn);
+        agent.steer(
+          createUserMessage({
+            source: {
+              kind: "kongming-memory-v1:reminder",
+              form: "instructions",
+              sessionId: agent.session.id,
+              turn,
+            },
+            content: [{ type: "text", text: "请保存本轮记忆。" }],
+          }),
+        );
+      });
+      try {
+        const prompt = host.prompt("请委派查询");
         try {
-          await host.prompt("请委派查询");
-          const { target, reply, text } = await observeReply(host);
-          const request = target.session
-            .snapshotEvents()
+          await maintenanceStarted.promise;
+          await host.agent.whenIdle();
+          const target = host.ctx.agents
+            .list()
+            .find((agent) => agent !== host.agent);
+          assert.ok(target);
+          assert.equal(
+            target.session
+              .snapshotEvents()
+              .some((event) => event.type === "turn/end"),
+            false,
+          );
+          const early = host
+            .events()
             .find(
               (event) =>
                 event.type === "user/message" &&
                 event.data.source.kind === "kmh-relay",
             );
-          assert.ok(request);
-          const requestCard = projectDispatchEvent(request);
-          assert.equal(requestCard.state.direction, "request");
-          assert.equal(requestCard.node.groupTree, "exchange");
-          const replyCard = projectDispatchEvent(reply);
-          assert.equal(replyCard.state.direction, "reply");
-          assert.equal(replyCard.node.groupTree, "input");
-          assert.deepEqual(replyCard.state.message.content, [
+          assert.ok(early?.type === "user/message");
+          assert.deepEqual(early.data.content.slice(1), [
             { type: "text", text: businessAnswer },
           ]);
-          const last = target.session
-            .snapshotEvents()
-            .findLast((event) => event.type === "assistant/message");
-          assert.ok(last);
-          assert.equal(messageText(last.data.message), maintenanceAnswer);
-          assert.ok(text.endsWith(businessAnswer));
-          assert.ok(!text.includes(maintenanceAnswer));
         } finally {
-          off();
+          gate.resolve();
+          await prompt;
         }
-      },
-    );
-  },
-);
+        const { target, reply, text } = await observeReply(host);
+        const request = target.session
+          .snapshotEvents()
+          .find(
+            (event) =>
+              event.type === "user/message" &&
+              event.data.source.kind === "kmh-relay",
+          );
+        assert.ok(request);
+        const requestCard = projectDispatchEvent(request);
+        assert.equal(requestCard.state.direction, "request");
+        assert.equal(requestCard.node.groupTree, "exchange");
+        const replyCard = projectDispatchEvent(reply);
+        assert.equal(replyCard.state.direction, "reply");
+        assert.equal(replyCard.node.groupTree, "input");
+        assert.deepEqual(replyCard.state.message.content, [
+          { type: "text", text: businessAnswer },
+        ]);
+        const last = target.session
+          .snapshotEvents()
+          .findLast((event) => event.type === "assistant/message");
+        assert.ok(last);
+        assert.equal(messageText(last.data.message), maintenanceAnswer);
+        assert.ok(text.endsWith(businessAnswer));
+        assert.ok(!text.includes(maintenanceAnswer));
+      } finally {
+        off();
+      }
+    },
+  );
+});
 
 await test(
   "T1：空正文终态回传状态，省略工具调用前的过程话语",

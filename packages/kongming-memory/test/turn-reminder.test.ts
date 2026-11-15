@@ -329,6 +329,43 @@ await test("R05 / S11：提醒进入队列后重建服务，既有证据阻止�
   );
 });
 
+await test("R07：同轮已有军机阁旧提醒时，共享记忆不会重复注入", async () => {
+  await fixture(
+    () => [textReply("任务结束"), textReply("已维护")],
+    async (host) => {
+      await host.memory.close();
+      const detachLegacy = host.agent.ctx.on(
+        "agent/turn-stopping",
+        ({ turn }) => {
+          detachLegacy();
+          host.agent.steer(
+            createUserMessage({
+              source: {
+                kind: "kmh-junji:memory-reminder",
+                form: "instructions",
+                sessionId: host.agent.session.id,
+                turn,
+              },
+              content: [{ type: "text", text: "军机阁旧提醒" }],
+            }),
+          );
+        },
+      );
+      const memory = createMemoryService(
+        host.ctx,
+        host.files,
+        defaultMemoryConfig(),
+      );
+      await memory.initialize();
+      memory.bindAgent(host.agent);
+      await send(host);
+      assert.equal(host.requests.length, 2);
+      assert.ok(content(requestAt(host, 1), "user").includes("军机阁旧提醒"));
+      assert.equal(reminders(host).length, 0);
+    },
+  );
+});
+
 await test("R06：空配置停用提醒，自定义配置只经 steer 送达", async () => {
   await fixture(
     () => [textReply("直接完成")],

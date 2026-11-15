@@ -38,7 +38,8 @@ export function mountMemoryReminder(
 /** 从已进入模型历史或已接纳队列的来源证据判断该会话该轮是否提醒过，供重新绑定恢复。 */
 export function hasMemoryReminder(session: Session, turn: number): boolean {
   const matches = (message: UserMessage): boolean =>
-    message.source.kind === "kongming-memory-v1:reminder" &&
+    (message.source.kind === "kongming-memory-v1:reminder" ||
+      message.source.kind === "kmh-junji:memory-reminder") &&
     message.source.sessionId === session.id &&
     message.source.turn === turn;
   return session
@@ -69,7 +70,7 @@ function reachedOutputLimit(session: Session, turn: number): boolean {
     );
 }
 
-/** 将配置原文一次填入路径并标注来源；消息进入当前 turn 的后续 step，文件保存由现有工具执行。 */
+/** 将配置原文一次填入路径并标注来源；消息进入当前 turn 的后续 step，模型可调用专属工具保存。 */
 export function createMemoryReminder(
   files: MemoryFiles,
   sessionId: Session["id"],

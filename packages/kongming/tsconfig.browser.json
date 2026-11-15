@@ -12,6 +12,7 @@
     "src/client/**/*.tsx",
     "src/dispatch/client/**/*",
     "src/dispatch/protocol.ts",
+    "src/dispatch/session-kit/protocol.ts",
     "src/session/client/**/*",
     "src/session/protocol.ts"
   ],

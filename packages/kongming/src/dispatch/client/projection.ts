@@ -3,6 +3,7 @@ import type { ChatNode } from "@deepseek-ai/dsh-client-ui-chat/client";
 import type { ConversationNodeDefinition } from "@deepseek-ai/dsh-client-ui-conversation/client";
 import type { z } from "zod";
 import { AnyRelaySourceSchema, dispatchPreface } from "../protocol.ts";
+import { relayPreface } from "../session-kit/protocol.ts";
 
 interface DispatchInput {
   readonly dispatchId: string;
@@ -64,6 +65,10 @@ export const dispatchInput: ConversationNodeDefinition<DispatchInput> = {
       (dispatch.kind === "kmh-relay" &&
         dispatch.senderSessionId === dispatch.targetSessionId);
     const first = content[0];
+    const hasPreface =
+      first?.type === "text" &&
+      (first.text === dispatchPreface(dispatch.senderSessionId) ||
+        first.text === relayPreface(dispatch.senderSessionId));
     return {
       dispatchId: dispatch.dispatchId,
       direction: isReply ? "reply" : "request",
@@ -75,8 +80,7 @@ export const dispatchInput: ConversationNodeDefinition<DispatchInput> = {
         source,
         content: isReply
           ? replyContent(dispatch, content)
-          : first?.type === "text" &&
-              first.text === dispatchPreface(dispatch.senderSessionId)
+          : hasPreface
             ? content.slice(1)
             : content,
       },

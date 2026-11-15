@@ -21,9 +21,15 @@ function hasCode(error: unknown, code: string): boolean {
 /** @param home - 服务实例的绝对 home。 @returns 两份固定文件的完整路径。 @throws home 为相对路径时失败。 */
 export function resolveMemoryFiles(home: string): MemoryFiles {
   if (!isAbsolute(home)) throw Error("记忆 home 需要绝对路径");
+  return resolveDirectoryMemoryFiles(join(home, ".kongming"));
+}
+
+/** @param directory - Agent 记忆目录。 @returns 两份既定文件路径。相对路径抛错。 */
+export function resolveDirectoryMemoryFiles(directory: string): MemoryFiles {
+  if (!isAbsolute(directory)) throw Error("记忆目录需要绝对路径");
   return {
-    original: join(home, ".kongming/MEMORY.md"),
-    frozen: join(home, ".kongming/MEMORY.frozen.md"),
+    original: join(directory, "MEMORY.md"),
+    frozen: join(directory, "MEMORY.frozen.md"),
   };
 }
 

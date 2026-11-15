@@ -7,7 +7,7 @@ import type {
 import type { KongmingMemoryV1 } from "./types.ts";
 import type { Config } from "./config.ts";
 
-/** 为指定孔明 Agent 注册组装贡献；返回同步移除函数，读取错误交给实际请求反馈。 */
+/** 为指定 Agent 注册组装贡献；返回同步移除函数，读取错误交给实际请求反馈。 */
 export function mountFrozenPrompt(
   agent: Agent,
   memory: KongmingMemoryV1,

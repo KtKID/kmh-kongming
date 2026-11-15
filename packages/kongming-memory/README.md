@@ -26,7 +26,7 @@ description: 孔明独立记忆插件的冻结加载、收尾 steer、手动压�
 
 ## 接入与记忆文件
 
-记忆随孔明一起安装，完整步骤见[安装与启用](../../README.md#安装与启用)。`@kmh/kongming` bundle 的[安装配置](../kongming/cordis.patch.yml)默认启用 `kmh-kongming` 与 `kongming-memory-v1` 两个实例。记忆插件通过孔明公开的 Agent 事件接入当前和后续会话。
+记忆随孔明一起安装，完整步骤见[安装与启用](../../README.md#安装与启用)。`@kmh/kongming` bundle 的[安装配置](../kongming/cordis.patch.yml)默认启用 `kmh-kongming` 与 `kongming-memory-v1` 两个实例。记忆插件通过孔明公开的 Agent 事件接入当前和后续会话。军机阁通过 `@kmh/kongming-memory-v1/agent` 接入，每位成员使用 `$KMH_HOME/agent-team/<agentId>/` 下的原始与冻结文件。
 
 文件使用服务端 home，KMH 启动器将 `KMH_HOME` 映射为 `DSH_HOME`。同一 home 下，两份文件各有职责。
 
@@ -41,12 +41,12 @@ description: 孔明独立记忆插件的冻结加载、收尾 steer、手动压�
 
 ## 提示词配置
 
-本包分别配置系统记忆上下文和任务收尾提醒。完整默认文案集中保存在[孔明 bundle 安装 patch](../kongming/cordis.patch.yml)，孔明自身的人格与身份由[孔明插件](../kongming/README.md#启动与配置)配置。
+本包分别配置系统记忆上下文和任务收尾提醒。孔明和军机阁的默认文案由[记忆配置](src/config.ts)统一提供，孔明自身的人格与身份由[孔明插件](../kongming/README.md#启动与配置)配置。
 
-| 配置键           | Schema 默认值    | 内容与送达位置                                                                              |
-| ---------------- | ---------------- | ------------------------------------------------------------------------------------------- |
-| `promptTemplate` | 三项变量各占一行 | 文件路径说明与完整冻结正文，在 `system-prompt/assemble` 中形成系统提示词段落。              |
-| `reminderPrompt` | 空字符串         | 普通任务收尾时的维护说明，通过 `agent.steer()` 进入同一轮的后续步骤；空或全空白时停用提醒。 |
+| 配置键           | Schema 默认值          | 内容与送达位置                                                                              |
+| ---------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
+| `promptTemplate` | 文件路径与冻结正文模板 | 文件路径说明与完整冻结正文，在 `system-prompt/assemble` 中形成系统提示词段落。              |
+| `reminderPrompt` | 长期条目维护说明       | 普通任务收尾时的维护说明，通过 `agent.steer()` 进入同一轮的后续步骤；空或全空白时停用提醒。 |
 
 `promptTemplate` 必须包含 `{{originalMemoryPath}}`、`{{frozenMemoryPath}}`、`{{frozenMemory}}`，分别填入原始路径、冻结路径和完整冻结正文。缺少变量、空模板或错误类型会使配置校验失败。变量替换只执行一次，冻结正文中的花括号、美元符号和其他模板样式保持原文。
 
@@ -56,7 +56,7 @@ description: 孔明独立记忆插件的冻结加载、收尾 steer、手动压�
 
 普通任务准备结束时，插件在 `agent/turn-stopping` 事件中追加一次 steer。这个时机位于 `turn/end` 之前，提醒继续当前轮的后续步骤。每个会话每轮最多提醒一次；历史消息和已接纳队列中的来源记录共同用于去重。该轮出现过 `max-tokens` 时跳过提醒，执行错误与取消沿实际循环的收尾处理。
 
-模型接到提醒后，通过插件注册的孔明专属 `kongming_memory_save` 工具把新条目交给记忆服务；该工具仅追加、空白条目拒绝，不提供修改或删除已有记忆的入口，也只在孔明 Agent 作用域可用。工具在插件进程内经服务串行队列执行，直接写原始文件，不经过 DSH 文件沙箱，因此原始记忆位于项目工作区之外也不会触发逐次审批。长期价值选择由模型完成；保存结果以实际工具回执与文件内容为准，失败原因应向用户说明。
+模型接到提醒后，通过插件注册的 Agent 专属 `kongming_memory_save` 工具把新条目交给记忆服务；该工具仅追加、空白条目拒绝，不提供修改或删除已有记忆的入口，只在绑定的 Agent 作用域可用。工具在插件进程内经服务串行队列执行，直接写原始文件，不经过 DSH 文件沙箱，因此原始记忆位于项目工作区之外也不会触发逐次审批。长期价值选择由模型完成；保存结果以实际工具回执与文件内容为准，失败原因应向用户说明。
 
 ## 可选生命周期
 
@@ -102,14 +102,15 @@ description: 孔明独立记忆插件的冻结加载、收尾 steer、手动压�
 
 | 文件                                   | 作用、处理与关键函数                                                                                                                                                                                                                                                          |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [src/config.ts](src/config.ts)         | `Config` 校验三项必需模板变量与字符串类型，提供最小模板和空提醒默认值。                                                                                                                                                                                                       |
-| [src/index.ts](src/index.ts)           | `apply()` 解析 home 并提供 `kongmingMemoryV1`；`createMemoryService()` 串行管理初始化、追加与发布，`readFrozen()` 等待队列，`bindAgent()` 接入四个功能，`close()` 释放绑定并等待自身工作。                                                                                    |
+| [src/config.ts](src/config.ts)         | `Config` 校验三项必需模板变量与字符串类型，提供统一的冻结模板与收尾提醒默认值。                                                                                                                                                                                               |
+| [src/index.ts](src/index.ts)           | `apply()` 解析 home 并提供 `kongmingMemoryV1`；`createMemoryService()` 使用共享工厂并绑定孔明事件。                                                                                                                                                                           |
+| [src/agent.ts](src/agent.ts)           | `createAgentMemoryService()` 串行管理初始化、追加和发布，为指定 Agent 装配冻结提示词、工具、提醒与压缩刷新。                                                                                                                                                                  |
 | [src/types.ts](src/types.ts)           | 定义 `MemoryFiles` 与 `KongmingMemoryV1` 服务，声明提醒来源中的会话 ID 和轮次，供装配、去重与调用方共用。                                                                                                                                                                     |
 | [src/kongming.ts](src/kongming.ts)     | `mountKongmingMemory()` 订阅就绪、访问已有 Agent 和分离事件。每个 Agent 保留一份准备与释放记录，后装能力可接回原会话，清理函数幂等。初始化失败由读取路径和诊断日志报告。                                                                                                      |
 | [src/files.ts](src/files.ts)           | `resolveMemoryFiles(home)` 校验绝对路径；`initializeMemoryFiles()` 补齐原始文件，并独占发布首次冻结；`appendOriginalFile()` 仅追加非空白条目并按需补分隔；`readFrozenFile()` 完整读取 UTF-8；`replaceFrozenFile()` 经同目录临时文件原子发布原始字节。文件错误保留路径和原因。 |
-| [src/tool.ts](src/tool.ts)             | `mountMemoryTool()` 在孔明 Agent 作用域注册 `kongming_memory_save`；工具仅追加、限制调用方并返回保存回执，随绑定释放注销。                                                                                                                                                    |
+| [src/tool.ts](src/tool.ts)             | `mountMemoryTool()` 在绑定的 Agent 作用域注册 `kongming_memory_save`；工具仅追加、限制调用方并返回保存回执，随绑定释放注销。                                                                                                                                                  |
 | [src/prompt.ts](src/prompt.ts)         | `mountFrozenPrompt()` 为指定 Agent 绑定装配并返回清理函数。`assembleFrozenPrompt()` 委托现有段落，等待完整冻结读取，再单次替换模板；卸载活动标记覆盖等待前后，保留基础组装结果。                                                                                              |
-| [src/steer.ts](src/steer.ts)           | `mountMemoryReminder()` 监听收尾并检查轮次保护；`hasMemoryReminder()` 检查历史和已接纳队列证据；`createMemoryReminder()` 填入路径并标注来源。文件维护由收到提醒的模型及通用工具执行。                                                                                         |
+| [src/steer.ts](src/steer.ts)           | `mountMemoryReminder()` 监听收尾并检查轮次保护；`hasMemoryReminder()` 检查历史和已接纳队列证据；`createMemoryReminder()` 填入路径并标注来源。需要保存时，模型调用专属工具追加条目。                                                                                           |
 | [src/compaction.ts](src/compaction.ts) | `mountCompactionRefresh()` 根据成功回执的 `sourceEventSeq` 定位摘要，核对同一命令与压缩 ID 的 start/end；`refreshAfterCompaction()` 等待服务完整发布。清理等待已发起的刷新结束。                                                                                              |
 | [build.ts](build.ts)                   | `buildPlugin()` 清理 `lib` 并调用严格 TypeScript 构建，输出运行代码和声明；编译失败向调用方保留诊断。                                                                                                                                                                         |
 
@@ -157,6 +158,8 @@ node --test packages/kongming-memory/test/main-flow.test.ts packages/kongming-me
 - 可选记忆任务：启停与独立运行验证。
 
 ## 变更记录
+
+- 2026-11-14 · 向军机阁提供共享的 Agent 记忆入口与默认提醒，沿用成员各自的记忆目录。
 
 历史任务分别保存当时的范围与执行证据，当前行为以上述使用说明为准。
 

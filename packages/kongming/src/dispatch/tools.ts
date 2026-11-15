@@ -126,6 +126,7 @@ export function mountDispatch(ctx: Context, source: Agent): () => void {
         );
         requireSource(agent, signal);
         const { dispatchId, release } = await sendAndWatch(ctx, {
+          replyBeforeFinalizers: true,
           from: source,
           toSessionId: sessionId,
           content: admitted,

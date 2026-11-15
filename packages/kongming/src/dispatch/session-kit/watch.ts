@@ -1,4 +1,4 @@
-/** 跟踪目标会话的实际执行轮次，结束后把业务回复回传发送方一次。 */
+/** 跟踪目标会话的实际执行轮次，把业务回复回传发送方一次。 */
 import { randomUUID } from "node:crypto";
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
@@ -29,6 +29,8 @@ export interface WatchTurnReplyOptions {
   messageId: string;
   /** 本次通信 ID。 */
   dispatchId: string;
+  /** 有正式答复时在业务收尾边界回传，无正文和失败仍由轮次终态处理。 */
+  replyBeforeFinalizers?: boolean;
   /** 发送方有效性回调；失效时静默跳过回传并记警告。默认恒真。 */
   isSourceActive?: () => boolean;
 }
@@ -39,10 +41,9 @@ export interface WatchHandle {
 }
 
 /**
- * 为一条已（或即将）投递的消息注册轮次跟踪：目标实际领取消息的轮次结束时，
- * 把业务阶段最后一条助手消息的公开正文回传发送方，一次为限；执行前取消、目标
- * 提前销毁或异常终态则回传对应说明。调用方应保证在投递前注册（用
- * sendAndWatch 可完全避免竞态）。
+ * 跟踪目标实际领取消息的轮次，回传最后一条业务答复，一次为限。
+ * 启用提前回传时从业务收尾边界发出，其他情况由轮次终态收口。
+ * 调用方通过 sendAndWatch 可在投递前完成注册。
  * @param ctx - 宿主上下文。
  * @param options - 跟踪选项。
  * @returns 释放入口。
@@ -56,6 +57,7 @@ export function watchTurnReply(
   let released = false;
   let claimedTurn: number | undefined;
   let collectingReply = false;
+  let reachedOutputLimit = false;
   let answer: ContentBlock[] = [];
 
   const offClaim = ctx.on(
@@ -73,10 +75,21 @@ export function watchTurnReply(
         collectingReply = true;
     },
   );
-  const offStopping = ctx.on("agent/turn-stopping", ({ agent, turn }) => {
-    // 宿主首次准备结束业务步骤后，插件可追加同轮收尾步骤。
-    if (agent === target && turn === claimedTurn) collectingReply = false;
-  });
+  const offStopping = ctx.on(
+    "agent/turn-stopping",
+    ({ agent, turn, signal }) => {
+      // 宿主首次准备结束业务步骤后，插件可追加同轮收尾步骤。
+      if (agent !== target || turn !== claimedTurn) return;
+      collectingReply = false;
+      if (
+        options.replyBeforeFinalizers === true &&
+        !signal.aborted &&
+        !reachedOutputLimit &&
+        answer.length > 0
+      )
+        deliver(undefined);
+    },
+  );
   const offDiscard = ctx.on(
     "agent/inbox/discarded",
     // 只检查这次消息对应的移除事件。
@@ -95,9 +108,22 @@ export function watchTurnReply(
       });
     },
   );
-  // 业务阶段的末条助手消息决定正文，轮次终态决定是否回传正文。
+  // 业务阶段的末条助手消息决定正文。未提前回传时按轮次终态收口。
   const offEvent = ctx.on("session/event", (session, event) => {
     if (session !== target.session || claimedTurn === undefined) return;
+    if (
+      options.replyBeforeFinalizers === true &&
+      (event.type === "assistant/message" ||
+        event.type === "assistant/attempt") &&
+      event.data.turn === claimedTurn &&
+      event.data.stream.some(
+        (record) =>
+          record.type === "chunk" &&
+          record.chunk.type === "finish" &&
+          record.chunk.reason.kind === "max-tokens",
+      )
+    )
+      reachedOutputLimit = true;
     if (
       collectingReply &&
       event.type === "assistant/message" &&
@@ -171,6 +197,8 @@ export function watchTurnReply(
 }
 
 export interface SendAndWatchOptions extends SendSessionMessageOptions {
+  /** 开启后，业务答复在插件收尾前回传。 */
+  replyBeforeFinalizers?: boolean;
   /** 发送方有效性回调；失效时静默跳过回传并记警告。 */
   isSourceActive?: () => boolean;
 }
@@ -209,6 +237,9 @@ export async function sendAndWatch(
     target,
     messageId: message.id,
     dispatchId,
+    ...(options.replyBeforeFinalizers === true
+      ? { replyBeforeFinalizers: true }
+      : {}),
     ...(options.isSourceActive === undefined
       ? {}
       : { isSourceActive: options.isSourceActive }),

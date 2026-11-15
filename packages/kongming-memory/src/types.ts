@@ -5,6 +5,13 @@ import type { SessionId } from "@deepseek-ai/dsh-session";
 
 declare module "@deepseek-ai/dsh-llm" {
   interface MessageSourceMap {
+    /** 旧版军机阁消息留在会话日志中，热切换时用于同一轮去重。 */
+    "kmh-junji:memory-reminder": {
+      readonly kind: "kmh-junji:memory-reminder";
+      readonly form: "instructions";
+      readonly sessionId: SessionId;
+      readonly turn: number;
+    };
     "kongming-memory-v1:reminder": {
       readonly kind: "kongming-memory-v1:reminder";
       readonly form: "instructions";
@@ -14,7 +21,7 @@ declare module "@deepseek-ai/dsh-llm" {
   }
 }
 
-/** 两份记忆文件的绝对路径；目录规则沿用当前孔明 home。 */
+/** 一个 Agent 的两份记忆文件的绝对路径。 */
 export interface MemoryFiles {
   /** 原始记忆；保存工具仅向末尾追加新条目，不提供覆盖入口。 */
   readonly original: string;
@@ -34,7 +41,7 @@ export interface KongmingMemoryV1 {
   appendOriginal(content: string, signal?: AbortSignal): Promise<void>;
   /** 接受已成功完成的压缩结果并完整刷新；失败保留完整旧版并拒绝。 */
   refreshFrozen(result: CompactionResult, signal?: AbortSignal): Promise<void>;
-  /** 为指定孔明 Agent 绑定冻结提示、保存工具、同轮收尾提醒与手动刷新；返回异步清理入口。 */
+  /** 为指定 Agent 绑定冻结提示、保存工具、同轮收尾提醒与手动刷新；返回异步清理入口。 */
   bindAgent(agent: Agent): () => Promise<void>;
   /** 释放监听并等待文件工作收敛；清理错误向调用者传播。 */
   close(): Promise<void>;
