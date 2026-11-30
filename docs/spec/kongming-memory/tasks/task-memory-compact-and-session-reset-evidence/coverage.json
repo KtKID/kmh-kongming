@@ -1,0 +1,81 @@
+{
+  "base": "630accc0d7bd499259c5fadeca651c4d671462f4",
+  "formats": [
+    "lcov",
+    "lcov"
+  ],
+  "total": 279,
+  "covered": 273,
+  "percent": 97.85,
+  "files": {
+    "packages/kongming-memory/src/compaction.ts": {
+      "changed_exec": 81,
+      "covered": 81,
+      "uncovered": ""
+    },
+    "packages/kongming-memory/src/config.ts": {
+      "changed_exec": 16,
+      "covered": 16,
+      "uncovered": ""
+    },
+    "packages/kongming-memory/src/prompt.ts": {
+      "changed_exec": 22,
+      "covered": 22,
+      "uncovered": ""
+    },
+    "packages/kongming-memory/src/tool.ts": {
+      "changed_exec": 7,
+      "covered": 7,
+      "uncovered": ""
+    },
+    "packages/kongming/src/session/reset.ts": {
+      "changed_exec": 79,
+      "covered": 79,
+      "uncovered": ""
+    },
+    "packages/kongming/src/session/runtime.ts": {
+      "changed_exec": 68,
+      "covered": 68,
+      "uncovered": ""
+    }
+  },
+  "not_in_report": {
+    "prebuilt/index.js": "1,67",
+    "prebuilt/memory.js": "4-7"
+  },
+  "exclusions": [],
+  "code_state": {
+    "packages/kongming-memory/src/compaction.ts": "5f2b6d2a718ce7d92406265bd1b5b088ded4411a",
+    "packages/kongming-memory/src/config.ts": "97eb983415a764f0ada0d6b25af9c078b210fd42",
+    "packages/kongming-memory/src/prompt.ts": "014a8abb8d32d08b1fd45d59c1f4cf3ab2253591",
+    "packages/kongming-memory/src/tool.ts": "c1432bbbef7888dc0e492fe74d228e71cefa340d",
+    "packages/kongming-memory/test/fixtures/mock-host.ts": "25527a0f124bc6a4e7d87408a983f9dee5cf9f22",
+    "packages/kongming-memory/test/main-flow.test.ts": "29e320656fa8c960818375033b11f3031f9063a2",
+    "packages/kongming-memory/test/memory-tool.test.ts": "dfce1d63dd2298ca43bca0569be4bfaa513de6e3",
+    "packages/kongming-memory/test/prompt-config.test.ts": "4c76bbb73bef0ad37cc225c1a9d76e944ea65f17",
+    "packages/kongming-memory/test/turn-reminder.test.ts": "a81b870b15250b86ce628f51d23cc21acf54bf13",
+    "packages/kongming/src/session/reset.ts": "ae81725307d4db2d7757933f50e25af4a1e59f35",
+    "packages/kongming/src/session/runtime.ts": "d8741d123cc36302eb9c0035c269c61adbc63d35",
+    "packages/kongming/test/fixtures/host.ts": "3056ac8d18047556314579f681b2e7c4812a2520",
+    "packages/kongming/test/fixtures/process.ts": "32039ed2aa1390df52746aef3ba2809d83b777d7",
+    "packages/kongming/test/fixtures/wire.ts": "90727f97fa0196e8ad3ec421baa34a91e6edcd91",
+    "packages/kongming/test/optional-memory.test.ts": "8a387f2125b68a7f9d7e0edf9e5f22346b77346a",
+    "packages/kongming/test/session-reset.test.ts": "10ffd2e4601ddd1acb157d27695cd0572b82c042",
+    "prebuilt/index.js": "5e199234a931a690c3adbbe3c996246441ae1cb0",
+    "prebuilt/memory.js": "30bb0a7e950fe2dfacf1ff960b7fddc7caf27bdd"
+  },
+  "reports": [
+    "/tmp/kmh-mem.lcov",
+    "/tmp/kmh-km.lcov"
+  ],
+  "runs": [
+    {
+      "cmd": "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/tmp/kmh-mem.lcov --test-reporter=spec --test-reporter-destination=stdout packages/kongming-memory/test/main-flow.test.ts packages/kongming-memory/test/prompt-config.test.ts packages/kongming-memory/test/turn-reminder.test.ts packages/kongming-memory/test/memory-tool.test.ts && node --test --test-concurrency=1 --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/tmp/kmh-km-raw.lcov --test-reporter=spec --test-reporter-destination=stdout packages/kongming/test/*.test.ts && node \"$HOME/.gemini/antigravity/brain/c49d06e9-1c2e-4d58-8419-677dec2467ba/scratch/remap-lcov.mjs\" /tmp/kmh-km-raw.lcov /tmp/kmh-km.lcov",
+      "exit": 0,
+      "log": "docs/spec/kongming-memory/tasks/task-memory-compact-and-session-reset-evidence/test-run-1.log"
+    }
+  ],
+  "finished_at": 1796056290.678887,
+  "tests_ok": true,
+  "ok": false
+}
