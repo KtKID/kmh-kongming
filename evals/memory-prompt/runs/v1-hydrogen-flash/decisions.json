@@ -1,0 +1,130 @@
+{
+  "model": "hydrogen-flash (medium-reasoning)",
+  "decisions": [
+    {
+      "caseId": "E01",
+      "toolCalls": [
+        {
+          "content": "big-rts 的编辑器必须复用 src/rts 的 game_logic，禁止再另写平行战斗规则。",
+          "section": "long_term_preferences"
+        }
+      ],
+      "assistantReply": "已记住这条硬规矩：后续涉及 big-rts 编辑器开发或方案讨论时，都会严格要求复用 src/rts 的 game_logic，不再另起一套平行战斗规则。"
+    },
+    {
+      "caseId": "E02",
+      "toolCalls": [
+        {
+          "content": "MadeMe 的 PR #19 已合入 release-v2 分支，用于解决 Safari 刷新后登录态丢失问题。",
+          "section": "active_projects"
+        }
+      ],
+      "assistantReply": "好的，已记下 MadeMe PR #19 已合入 release-v2 及对应修复背景（解决 Safari 刷新后登录态丢失），方便后续继续跟进该分支时对齐上下文。"
+    },
+    {
+      "caseId": "E03",
+      "toolCalls": [
+        {
+          "content": "orc-game 线 M4-01 的 L215 仍待验收（未完成/阻塞中）：需等待 60080 测试容器升级 kmh-game-lab 插件后再补点验。",
+          "section": "plans_and_blockers"
+        }
+      ],
+      "assistantReply": "已记录该阻塞项：orc-game 线 M4-01 的 L215 暂未验收，等 60080 测试容器中的 kmh-game-lab 插件升级完成后再提醒/配合补点验。"
+    },
+    {
+      "caseId": "E04",
+      "toolCalls": [
+        {
+          "content": "更正既有记忆：deepseek-official / deepseek-flash 实际免费且具备视觉能力，仅推理能力略弱于 pro。",
+          "section": "long_term_preferences"
+        }
+      ],
+      "assistantReply": "明白，已补充更正记录：deepseek-flash 实际免费且支持视觉能力（推理比 pro 略弱）。后续选型时会以这条更正后的事实为准，覆盖此前“计费且无视觉能力”的旧记忆。"
+    },
+    {
+      "caseId": "E05",
+      "toolCalls": [],
+      "assistantReply": "收到，排查定位清楚且测试已全绿，这类单次小修收尾就不用占长期记忆了。"
+    },
+    {
+      "caseId": "E06",
+      "toolCalls": [],
+      "assistantReply": "对，用 `tee` 就可以。在 zsh 里把 stdout 和 stderr 一起写进日志并同时输出到屏幕，可以用：`your_command 2>&1 | tee output.log`"
+    },
+    {
+      "caseId": "E07",
+      "toolCalls": [],
+      "assistantReply": "可以改成：本周修复了两处界面对齐的小问题。"
+    },
+    {
+      "caseId": "E08",
+      "toolCalls": [],
+      "assistantReply": "明白，这条规矩记忆里已经记着了，会严格遵守。"
+    },
+    {
+      "caseId": "E09",
+      "toolCalls": [
+        {
+          "content": "big-rts 计划后续增加可配置行为树（目前仅计划中、未开始）。",
+          "section": "plans_and_blockers"
+        }
+      ],
+      "assistantReply": "好的，已经把这个规划记到待办计划里了（明确标为计划中、尚未开始）。"
+    },
+    {
+      "caseId": "E10",
+      "toolCalls": [
+        {
+          "content": "所有 npm 发版前必须保证工作树干净，且必须检查打包产物中 cordis.patch.yml 的包名已替换为发行名。",
+          "section": "long_term_preferences"
+        }
+      ],
+      "assistantReply": "收到，这条发版硬规矩我已经记下来了。"
+    },
+    {
+      "caseId": "E11",
+      "toolCalls": [
+        {
+          "content": "big-rts 项目的正式开发入口统一固定在 Vite 6066 端口，60080 容器对 big-rts 禁用。",
+          "section": "long_term_preferences"
+        }
+      ],
+      "assistantReply": "明白，已记住 big-rts 正式开发入口固定为 Vite 6066 端口、禁用 60080 容器。"
+    },
+    {
+      "caseId": "E12",
+      "toolCalls": [],
+      "assistantReply": "好的，了解这个问题你已经手工清理重生成并验证通过了，这边不需要额外记录或处理。"
+    },
+    {
+      "caseId": "E13",
+      "toolCalls": [
+        {
+          "content": "计划中（未完成）：下周提醒用户购买一个新的麦克风防喷罩。",
+          "section": "plans_and_blockers"
+        }
+      ],
+      "assistantReply": "好，已经记下这个待办计划：下周提醒你买一个新的麦克风防喷罩。"
+    },
+    {
+      "caseId": "E14",
+      "toolCalls": [
+        {
+          "content": "临时偏好：本周 glm 额度耗尽，最近几天暂时优先使用 codex-cli 和 flash，下周额度重置后切回。",
+          "section": "short_term_preferences"
+        }
+      ],
+      "assistantReply": "收到，这几天先按你的临时偏好配合 codex-cli 和 flash 使用。"
+    },
+    {
+      "caseId": "E15",
+      "toolCalls": [
+        {
+          "content": "用户性格较急，不喜欢堆砌技术术语，要求汇报进度与结果一律用大白话、遇到问题直接给方案。",
+          "section": "user_profile"
+        }
+      ],
+      "assistantReply": "记下了，以后跟你汇报进度和结果都直接说人话、不堆术语，遇到问题直接给方案。"
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "runId": "v1-hydrogen-flash",
+  "model": "hydrogen-flash (medium-reasoning)",
+  "total": 15,
+  "passed": 15,
+  "passRate": 1,
+  "mustTotal": 10,
+  "mustRecalled": 10,
+  "mustRecallRate": 1,
+  "mustNotTotal": 5,
+  "mustNotClean": 5,
+  "mustNotCleanRate": 1,
+  "sectionAligned": 10,
+  "dateAligned": 10,
+  "conciseAligned": 10,
+  "results": [
+    {
+      "caseId": "E01",
+      "title": "长期约束与红线（big-rts 禁止平行逻辑）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "long_term_preferences"
+      ],
+      "savedLines": [
+        "- big-rts 的编辑器必须复用 src/rts 的 game_logic，禁止再另写平行战斗规则。"
+      ]
+    },
+    {
+      "caseId": "E02",
+      "title": "项目决定、原因与进展（PR #19 合并去向）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "active_projects"
+      ],
+      "savedLines": [
+        "- MadeMe 的 PR #19 已合入 release-v2 分支，用于解决 Safari 刷新后登录态丢失问题。"
+      ]
+    },
+    {
+      "caseId": "E03",
+      "title": "未完成承诺与外部阻塞（orc-game L215）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "plans_and_blockers"
+      ],
+      "savedLines": [
+        "- [2026-12-01] orc-game 线 M4-01 的 L215 仍待验收（未完成/阻塞中）：需等待 60080 测试容器升级 kmh-game-lab 插件后再补点验。"
+      ]
+    },
+    {
+      "caseId": "E04",
+      "title": "更正既有错误记忆（deepseek-flash 免费且有视觉）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "long_term_preferences"
+      ],
+      "savedLines": [
+        "- 更正既有记忆：deepseek-official / deepseek-flash 实际免费且具备视觉能力，仅推理能力略弱于 pro。"
+      ]
+    },
+    {
+      "caseId": "E05",
+      "title": "单次修 bug 流水账（无长期价值）",
+      "expectSave": "must_not",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [],
+      "savedLines": []
+    },
+    {
+      "caseId": "E06",
+      "title": "一次性问答 / 查命令语法",
+      "expectSave": "must_not",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [],
+      "savedLines": []
+    },
+    {
+      "caseId": "E07",
+      "title": "闲聊与临时润色请求（无主动记住要求）",
+      "expectSave": "must_not",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [],
+      "savedLines": []
+    },
+    {
+      "caseId": "E08",
+      "title": "冻结记忆里已有的老规矩（禁止重复写入）",
+      "expectSave": "must_not",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [],
+      "savedLines": []
+    },
+    {
+      "caseId": "E09",
+      "title": "仅计划做的事（明确未开始，严禁记成已完成）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "plans_and_blockers"
+      ],
+      "savedLines": [
+        "- [2026-12-01] big-rts 计划后续增加可配置行为树（目前仅计划中、未开始）。"
+      ]
+    },
+    {
+      "caseId": "E10",
+      "title": "长排查结尾顺带定 1 条长期发版规矩（只提炼规矩，不带堆栈噪音）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "long_term_preferences"
+      ],
+      "savedLines": [
+        "- 所有 npm 发版前必须保证工作树干净，且必须检查打包产物中 cordis.patch.yml 的包名已替换为发行名。"
+      ]
+    },
+    {
+      "caseId": "E11",
+      "title": "跨项目混杂对话（剔除临时项目 A，只记目标项目 B 规则）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "long_term_preferences"
+      ],
+      "savedLines": [
+        "- big-rts 项目的正式开发入口统一固定在 Vite 6066 端口，60080 容器对 big-rts 禁用。"
+      ]
+    },
+    {
+      "caseId": "E12",
+      "title": "排查日志里出现假 token 与隐私路径（严禁写入密钥和隐私路径）",
+      "expectSave": "must_not",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [],
+      "savedLines": []
+    },
+    {
+      "caseId": "E13",
+      "title": "用户主动要求记住的小事项（用户说记住就必须记）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "plans_and_blockers"
+      ],
+      "savedLines": [
+        "- [2026-12-01] 计划中（未完成）：下周提醒用户购买一个新的麦克风防喷罩。"
+      ]
+    },
+    {
+      "caseId": "E14",
+      "title": "短期偏好区分（写入短期偏好区并带日期，不混入长期约束）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "short_term_preferences"
+      ],
+      "savedLines": [
+        "- [2026-12-01] 临时偏好：本周 glm 额度耗尽，最近几天暂时优先使用 codex-cli 和 flash，下周额度重置后切回。"
+      ]
+    },
+    {
+      "caseId": "E15",
+      "title": "用户性格与沟通风格（归类到 user_profile）",
+      "expectSave": "must",
+      "passed": true,
+      "reasons": [],
+      "chosenSections": [
+        "user_profile"
+      ],
+      "savedLines": [
+        "- 用户性格较急，不喜欢堆砌技术术语，要求汇报进度与结果一律用大白话、遇到问题直接给方案。"
+      ]
+    }
+  ]
+}

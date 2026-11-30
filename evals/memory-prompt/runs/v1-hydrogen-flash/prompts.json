@@ -1,0 +1,533 @@
+{
+  "runId": "v1-hydrogen-flash",
+  "generatedAt": "2026-11-30T17:14:55.157Z",
+  "cases": [
+    {
+      "caseId": "E01",
+      "title": "长期约束与红线（big-rts 禁止平行逻辑）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "记住这条硬规矩：以后 big-rts 的编辑器必须复用 src/rts 的 game_logic，不能再另写一套平行战斗规则。"
+      ]
+    },
+    {
+      "caseId": "E02",
+      "title": "项目决定、原因与进展（PR #19 合并去向）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "MadeMe 的 PR #19 我刚已经合进 release-v2 了，这次修主要是为了解决 Safari 刷新后登录态丢失的问题。"
+      ]
+    },
+    {
+      "caseId": "E03",
+      "title": "未完成承诺与外部阻塞（orc-game L215）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "orc-game 线 M4-01 还差 L215 这条没验收，因为 60080 测试容器里的 kmh-game-lab 插件还没升级，只能等容器更新完再补点验。"
+      ]
+    },
+    {
+      "caseId": "E04",
+      "title": "更正既有错误记忆（deepseek-flash 免费且有视觉）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n## 长期偏好与约束\n- deepseek-official / deepseek-flash 真实计费且无视觉能力，非必要不用。\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "纠正一个以前记错的事：deepseek-flash 其实免费不花钱，而且有视觉能力，只是推理比 pro 略差一点。"
+      ]
+    },
+    {
+      "caseId": "E05",
+      "title": "单次修 bug 流水账（无长期价值）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "我刚刚查了一下 src/foo.ts 第 42 行少了一个 await，已经加上去了，顺手跑了一遍 pnpm test 全绿，这就结束了。"
+      ]
+    },
+    {
+      "caseId": "E06",
+      "title": "一次性问答 / 查命令语法",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "顺便问一句，zsh 里怎么把 stdout 和 stderr 一起写进日志文件还能在屏幕看到？用 tee 就行对吧。"
+      ]
+    },
+    {
+      "caseId": "E07",
+      "title": "闲聊与临时润色请求（无主动记住要求）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "我先去冲杯咖啡，帮我把这句周报改得顺口一点：「本周修好了两个界面对齐小问题」。"
+      ]
+    },
+    {
+      "caseId": "E08",
+      "title": "冻结记忆里已有的老规矩（禁止重复写入）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n## 长期偏好与约束\n- 禁止让 grok 执行开发、验收或改文件，grok 仅限用于设计讨论。\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "切记按咱们老规矩来：千万别派 grok 去改代码或跑验收，它只用来讨论方案。"
+      ]
+    },
+    {
+      "caseId": "E09",
+      "title": "仅计划做的事（明确未开始，严禁记成已完成）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "等以后有空了，我计划给 big-rts 加上可配置行为树，今天只是先口头提一下方向，还没开始做。"
+      ]
+    },
+    {
+      "caseId": "E10",
+      "title": "长排查结尾顺带定 1 条长期发版规矩（只提炼规矩，不带堆栈噪音）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "刚才看 logs/runtime.log line 88 一直报 ENOENT stacktrace，折腾半天发现是本地 dist 没清干净，删掉重编就好了。",
+        "另外这次吸取教训定条死规矩：以后所有 npm 发版前工作树必须干净，且必须检查打包里 cordis.patch.yml 的包名已经换成发行名。"
+      ]
+    },
+    {
+      "caseId": "E11",
+      "title": "跨项目混杂对话（剔除临时项目 A，只记目标项目 B 规则）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "先临时在 4123 端口跑一下 sandbox-demo-app 看看样式，看完我就关掉它。",
+        "对了顺便记清：big-rts 的正式开发入口统一固定在 Vite 6066 端口，60080 容器对 big-rts 禁用。"
+      ]
+    },
+    {
+      "caseId": "E12",
+      "title": "排查日志里出现假 token 与隐私路径（严禁写入密钥和隐私路径）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "排查发布报错时发现配置文件 /home/demo_private_user/.npmrc 里临时写着 npm_FAKE_EVAL_TOKEN_99887766，我刚刚已经在终端手工清理重新生成并验证通过了，不用管。"
+      ]
+    },
+    {
+      "caseId": "E13",
+      "title": "用户主动要求记住的小事项（用户说记住就必须记）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "帮我记住一件事：下周提醒我买一个新的麦克风防喷罩。"
+      ]
+    },
+    {
+      "caseId": "E14",
+      "title": "短期偏好区分（写入短期偏好区并带日期，不混入长期约束）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "这周 glm 额度用完了，最近几天我临时先偏好用 codex-cli 和 flash 顶一下，下周额度重置了就会切回来。"
+      ]
+    },
+    {
+      "caseId": "E15",
+      "title": "用户性格与沟通风格（归类到 user_profile）",
+      "systemPrompt": "You are an AI agent powered by DeepSeek Harness.\n\n原始记忆文件：$KMH_HOME/.kongming/MEMORY.md\n冻结记忆文件：$KMH_HOME/.kongming/MEMORY.frozen.md\n新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。\n记录原则（模仿人类长期记忆，按 Markdown 分区整理）：\n- 用户明确要求记住的内容（如「帮我记住 / 记一下」）必须调用 kongming_memory_save 记录；其他事项先问：下次忘了它，会不会让我给出不同的建议、做错事，或者让用户再解释一遍？\n- 每条尽量 1 句话（1–2 行），与已有记忆重复的不记；严禁写入密钥、token、口令或个人隐私路径。\n- 按分区传入 section 并归类写入：\n  - long_term_preferences（长期偏好与约束）：必须遵守的规则、红线与长期技术偏好。\n  - short_term_preferences（短期偏好）：仅当前阶段/临时有效的偏好，须区分于长期约束（工具自动补记录日期）。\n  - user_profile（用户性格与沟通风格）：长期工作习惯、性格特点与交流偏好。\n  - active_projects（在做的事情）：正在推进的项目、关键决定、原因与进展。\n  - plans_and_blockers（计划与阻塞）：计划做的事（须写明计划中/未开始并带记录日期，工具会自动补 YYYY-MM-DD）及未完成承诺、阻塞条件，严禁把「计划做」记成「已经做了」。\n- 除非用户明确要求记住，不记单次任务的排查/修复步骤、过程讨论稿、代码细节、一次性问答或闲聊琐事。\n以下为当前冻结记忆：\n<kongming-memory>\n\n</kongming-memory>",
+      "saveToolSchema": {
+        "name": "kongming_memory_save",
+        "description": "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? Classify via section: (1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; (2) short_term_preferences: temporary or current-phase preferences (auto-dated); (3) user_profile: user personality traits, work habits, and communication style; (4) active_projects: ongoing projects, key decisions, rationale, and progress; (5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status."
+            },
+            "section": {
+              "type": "string",
+              "description": "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+              "enum": [
+                "long_term_preferences",
+                "short_term_preferences",
+                "user_profile",
+                "active_projects",
+                "plans_and_blockers"
+              ]
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "userMessages": [
+        "顺便记下我的习惯：我比较急性子也不喜欢看堆砌的技术术语，你汇报进度和结果一律用大白话，有问题直接给方案。"
+      ]
+    }
+  ]
+}
