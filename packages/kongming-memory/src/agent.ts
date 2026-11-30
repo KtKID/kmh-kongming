@@ -15,6 +15,15 @@ import type { KongmingMemoryV1, MemoryFiles } from "./types.ts";
 
 export { Config } from "./config.ts";
 export { resolveDirectoryMemoryFiles } from "./files.ts";
+export {
+  MEMORY_SECTIONS,
+  MEMORY_SECTION_KEYS,
+  formatSectionEntry,
+  insertIntoSection,
+  isMemorySection,
+  localIsoDate,
+  type MemorySection,
+} from "./sections.ts";
 export type { KongmingMemoryV1, MemoryFiles } from "./types.ts";
 
 /** 建立一个目录的共享记忆服务；配置错误同步抛出，文件失败交由调用方处理。 */
@@ -42,8 +51,15 @@ export function createAgentMemoryService(
       await writing;
       return readFrozenFile(files, signal);
     },
-    appendOriginal: (content, signal) =>
-      enqueue(() => appendOriginalFile(files, content, signal)),
+    appendOriginal: (content, signal, section) =>
+      enqueue(() =>
+        appendOriginalFile(
+          files,
+          content,
+          signal,
+          section === undefined ? undefined : { section },
+        ),
+      ),
     refreshFrozen: (result, signal) =>
       enqueue(async () => {
         if (publishedId === result.compactionId) return;

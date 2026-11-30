@@ -2,6 +2,7 @@
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { CompactionResult } from "@deepseek-ai/dsh-compaction";
 import type { SessionId } from "@deepseek-ai/dsh-session";
+import type { MemorySection } from "./sections.ts";
 
 declare module "@deepseek-ai/dsh-llm" {
   interface MessageSourceMap {
@@ -37,8 +38,12 @@ export interface KongmingMemoryV1 {
   initialize(signal?: AbortSignal): Promise<void>;
   /** 等待当前发布完成并读取完整冻结正文；读取失败直接拒绝。 */
   readFrozen(signal?: AbortSignal): Promise<string>;
-  /** 将一条非空白新条目排入串行队列并追加到原始文件末尾；失败保留原文件并拒绝。 */
-  appendOriginal(content: string, signal?: AbortSignal): Promise<void>;
+  /** 将一条非空白新条目排入串行队列并追加到原始文件（支持按分区插入）；失败保留原文件并拒绝。 */
+  appendOriginal(
+    content: string,
+    signal?: AbortSignal,
+    section?: MemorySection,
+  ): Promise<void>;
   /** 接受已成功完成的压缩结果并完整刷新；失败保留完整旧版并拒绝。 */
   refreshFrozen(result: CompactionResult, signal?: AbortSignal): Promise<void>;
   /** 为指定 Agent 绑定冻结提示、保存工具、同轮收尾提醒与手动刷新；返回异步清理入口。 */

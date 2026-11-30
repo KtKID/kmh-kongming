@@ -8,6 +8,15 @@ import { mountKongmingMemory } from "./kongming.ts";
 import type { KongmingMemoryV1, MemoryFiles } from "./types.ts";
 export type { KongmingMemoryV1, MemoryFiles } from "./types.ts";
 export { resolveMemoryFiles } from "./files.ts";
+export {
+  MEMORY_SECTIONS,
+  MEMORY_SECTION_KEYS,
+  formatSectionEntry,
+  insertIntoSection,
+  isMemorySection,
+  localIsoDate,
+  type MemorySection,
+} from "./sections.ts";
 export { Config } from "./config.ts";
 export const name = "kongming-memory-v1";
 export const inject = ["sessions", "systemPrompt"];

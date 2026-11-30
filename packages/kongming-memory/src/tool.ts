@@ -1,6 +1,11 @@
 /** 记忆保存工具：仅注册到绑定的 Agent 作用域，只追加新条目。 */
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import { defineTool } from "@deepseek-ai/dsh-tools";
+import {
+  isMemorySection,
+  MEMORY_SECTIONS,
+  MEMORY_SECTION_KEYS,
+} from "./sections.ts";
 import type { KongmingMemoryV1 } from "./types.ts";
 
 /** 保存回执为单段字符串，渲染为文本块交给模型。 */
@@ -25,18 +30,27 @@ export function mountMemoryTool(
     defineTool({
       name: "kongming_memory_save",
       description:
-        "Append one concise entry to this agent's long-term memory file (append-only; existing entries cannot be edited or deleted). " +
-        "Before saving, ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? " +
-        "Focus on: (1) long-term preferences and constraints (what must or must not be done), " +
-        "(2) project decisions, rationale, and progress (which project, why, and where it stands), " +
-        "(3) pending commitments and blockers (what remains and who/what it waits on; never record planned work as done). " +
-        "Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, single-task step-by-step details, draft discussions, or trivia.",
+        "Append one concise entry into the matching Markdown section of this agent's memory file (append-only; existing entries cannot be edited or deleted). " +
+        "If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? " +
+        "Classify via section: " +
+        "(1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; " +
+        "(2) short_term_preferences: temporary or current-phase preferences (auto-dated); " +
+        "(3) user_profile: user personality traits, work habits, and communication style; " +
+        "(4) active_projects: ongoing projects, key decisions, rationale, and progress; " +
+        "(5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). " +
+        "Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
       parameters: {
         content: {
           type: "string",
           required: true,
           description:
-            "One concise self-contained markdown sentence/line (1-2 lines) capturing durable constraints, project decisions/progress, or blockers without task-level step details.",
+            "One concise self-contained markdown bullet/sentence (1-2 lines, no secrets) capturing the key fact, project/context, and status.",
+        },
+        section: {
+          type: "string",
+          enum: MEMORY_SECTION_KEYS,
+          description:
+            "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
         },
       },
       output: {
@@ -44,12 +58,22 @@ export function mountMemoryTool(
         /** 将保存回执作为文本块交给模型。 */
         render: (_args, value) => [{ type: "text", text: value }],
       },
-      /** 经服务串行队列追加条目，返回带完整路径的保存回执。 */
+      /** 经服务串行队列追加条目，返回带完整路径及分区的保存回执。 */
       async execute(args, { agent: caller, signal }) {
         requireSource(caller, signal);
-        await memory.appendOriginal(args.content, signal);
+        let section;
+        if (args.section !== undefined) {
+          if (!isMemorySection(args.section))
+            throw Error(`不支持的记忆分区：${String(args.section)}`);
+          section = args.section;
+        }
+        await memory.appendOriginal(args.content, signal, section);
         requireSource(caller, signal);
-        return `记忆条目已追加到 ${memory.files.original}`;
+        const target =
+          section === undefined
+            ? memory.files.original
+            : `${memory.files.original}（${MEMORY_SECTIONS[section].heading}）`;
+        return `记忆条目已追加到 ${target}`;
       },
     }),
   );

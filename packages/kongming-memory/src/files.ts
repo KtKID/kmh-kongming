@@ -11,6 +11,11 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
+import {
+  formatSectionEntry,
+  insertIntoSection,
+  type MemorySection,
+} from "./sections.ts";
 import type { MemoryFiles } from "./types.ts";
 
 /** @returns 指定文件系统错误码是否匹配；其他错误由调用者继续传播。 */
@@ -56,38 +61,77 @@ export async function initializeMemoryFiles(
   await publish(files, initial, signal);
 }
 
-/** 将一条非空白条目追加到原始文件末尾，只在缺少换行处补分隔；不提供任何覆盖或删除入口。 */
+/** 将一条非空白条目追加到原始文件末尾或指定 Markdown 分区；不提供任何覆盖或删除已有条目入口。 */
 export async function appendOriginalFile(
   files: MemoryFiles,
   content: string,
   signal?: AbortSignal,
+  options?: { readonly section?: MemorySection; readonly today?: string },
 ): Promise<void> {
   signal?.throwIfAborted();
-  const entry = content.trim();
-  if (entry.length === 0) throw Error("记忆条目不能为空");
-  let separator = "";
+  const section = options?.section;
+  if (section === undefined) {
+    const entry = content.trim();
+    if (entry.length === 0) throw Error("记忆条目不能为空");
+    let separator = "";
+    try {
+      const existing = await readFile(files.original, {
+        encoding: "utf8",
+        signal,
+      });
+      if (existing.length > 0 && !existing.endsWith("\n")) separator = "\n";
+    } catch (error) {
+      throw Error(`原始记忆读取失败 ${files.original}：${String(error)}`, {
+        cause: error,
+      });
+    }
+    try {
+      // 追加旗标让 writeFile 承担 appendFile 语义，同时保留信号取消支持。
+      await writeFile(files.original, `${separator}${entry}\n`, {
+        flag: "a",
+        mode: 0o600,
+        signal,
+      });
+    } catch (error) {
+      throw Error(`原始记忆追加失败 ${files.original}：${String(error)}`, {
+        cause: error,
+      });
+    }
+    return;
+  }
+
+  const formattedEntry = formatSectionEntry(content, section, options?.today);
+  let existing: string;
   try {
-    const existing = await readFile(files.original, {
+    existing = await readFile(files.original, {
       encoding: "utf8",
       signal,
     });
-    if (existing.length > 0 && !existing.endsWith("\n")) separator = "\n";
   } catch (error) {
     throw Error(`原始记忆读取失败 ${files.original}：${String(error)}`, {
       cause: error,
     });
   }
+  const nextContent = insertIntoSection(existing, section, formattedEntry);
+  const temporary = join(
+    dirname(files.original),
+    `.memory-orig-${randomUUID()}.tmp`,
+  );
   try {
-    // 追加旗标让 writeFile 承担 appendFile 语义，同时保留信号取消支持。
-    await writeFile(files.original, `${separator}${entry}\n`, {
-      flag: "a",
+    await writeFile(temporary, nextContent, {
+      encoding: "utf8",
+      flag: "wx",
       mode: 0o600,
       signal,
     });
+    signal?.throwIfAborted();
+    await rename(temporary, files.original);
   } catch (error) {
     throw Error(`原始记忆追加失败 ${files.original}：${String(error)}`, {
       cause: error,
     });
+  } finally {
+    await rm(temporary, { force: true });
   }
 }
 

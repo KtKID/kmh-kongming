@@ -76,21 +76,27 @@ await test("P06：模板缺少路径或冻结正文变量、为空或类型错�
   assert.ok(invalidMax.issues);
 });
 
-await test("P07：默认提示词与保存工具体现人类长期记忆判尺与三类重点", async () => {
+await test("P07：默认提示词与保存工具体现人类长期记忆判尺、主动必记、五分区与禁密钥规则", async () => {
   const defaults = Plugin.Config({});
   assert.equal(defaults.reminderPrompt, "");
   assert.equal(defaults.maxFrozenChars, 30000);
   assert.ok(defaults.promptTemplate.includes("kongming_memory_save"));
+  assert.ok(defaults.promptTemplate.includes("用户明确要求记住的内容"));
   assert.ok(
     defaults.promptTemplate.includes("会不会让我给出不同的建议、做错事"),
   );
-  assert.ok(defaults.promptTemplate.includes("长期偏好和约束"));
-  assert.ok(defaults.promptTemplate.includes("项目决定、原因和进度"));
-  assert.ok(defaults.promptTemplate.includes("没做完的承诺和阻塞"));
-  assert.ok(defaults.promptTemplate.includes("不把「计划做」记成「已经做了」"));
+  assert.ok(defaults.promptTemplate.includes("long_term_preferences"));
+  assert.ok(defaults.promptTemplate.includes("short_term_preferences"));
+  assert.ok(defaults.promptTemplate.includes("user_profile"));
+  assert.ok(defaults.promptTemplate.includes("active_projects"));
+  assert.ok(defaults.promptTemplate.includes("plans_and_blockers"));
+  assert.ok(defaults.promptTemplate.includes("严禁写入密钥、token"));
+  assert.ok(
+    defaults.promptTemplate.includes("严禁把「计划做」记成「已经做了」"),
+  );
   assert.ok(defaults.promptTemplate.includes("每条尽量 1 句话"));
   assert.ok(
-    defaults.promptTemplate.includes("不记单次任务的详细步骤、过程讨论稿"),
+    defaults.promptTemplate.includes("不记单次任务的排查/修复步骤、过程讨论稿"),
   );
 
   const root = await mkdtemp(join(tmpdir(), "kmh-memory-defaults-"));
@@ -123,32 +129,46 @@ await test("P07：默认提示词与保存工具体现人类长期记忆判尺�
       .filter((b) => b.type === "text")
       .map((b) => b.text)
       .join("\n");
+    assert.ok(system.includes("用户明确要求记住的内容"));
     assert.ok(system.includes("会不会让我给出不同的建议、做错事"));
     assert.ok(system.includes("每条尽量 1 句话"));
-    assert.ok(system.includes("不把「计划做」记成「已经做了」"));
-    assert.ok(system.includes("不记单次任务的详细步骤"));
+    assert.ok(system.includes("short_term_preferences"));
+    assert.ok(system.includes("plans_and_blockers"));
+    assert.ok(system.includes("严禁把「计划做」记成「已经做了」"));
+    assert.ok(system.includes("不记单次任务的排查/修复步骤"));
     assert.ok(system.includes("核心事实\n"));
     const saveTool = request.tools?.find(
       (tool) => tool.name === "kongming_memory_save",
     );
     assert.ok(saveTool);
-    assert.ok(
-      saveTool.description.includes("different advice") ||
-        saveTool.description.includes("different recommendation"),
-    );
-    assert.ok(saveTool.description.includes("long-term preferences"));
-    assert.ok(
-      saveTool.description.includes(
-        "project decisions, rationale, and progress",
-      ),
-    );
-    assert.ok(saveTool.description.includes("pending commitments"));
+    assert.ok(saveTool.description.includes("MUST save it"));
+    assert.ok(saveTool.description.includes("different advice"));
+    assert.ok(saveTool.description.includes("long_term_preferences"));
+    assert.ok(saveTool.description.includes("short_term_preferences"));
+    assert.ok(saveTool.description.includes("user_profile"));
+    assert.ok(saveTool.description.includes("active_projects"));
+    assert.ok(saveTool.description.includes("plans_and_blockers"));
     assert.ok(
       saveTool.description.includes("never record planned work as done"),
     );
     assert.ok(saveTool.description.includes("1 sentence"));
     assert.ok(
       saveTool.description.includes("single-task step-by-step details"),
+    );
+    assert.ok(saveTool.description.includes("secrets/tokens"));
+    assert.deepEqual(
+      (
+        saveTool.parameters as {
+          properties?: Record<string, { enum?: string[] }>;
+        }
+      ).properties?.section?.enum,
+      [
+        "long_term_preferences",
+        "short_term_preferences",
+        "user_profile",
+        "active_projects",
+        "plans_and_blockers",
+      ],
     );
   } finally {
     await host?.close();
