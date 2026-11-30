@@ -4,7 +4,13 @@ import type {
   FixedSession,
 } from "../../lib/src/session/protocol.js";
 import type { InspectState } from "./wire.ts";
-import { ReadySchema, RpcSchema, FailureSchema, apiSchemas } from "./wire.ts";
+import {
+  ReadySchema,
+  RpcSchema,
+  GenericRpcSchema,
+  FailureSchema,
+  apiSchemas,
+} from "./wire.ts";
 import type { SessionController } from "@deepseek-ai/dsh-api-session-controller";
 import {
   ControlResultSchema,
@@ -14,6 +20,12 @@ import {
 type RpcRequestMap = {
   [K in "prompt" | "cancel" | "updateQueue" as `session/${K}`]: {
     request: Parameters<SessionController[K]>[0];
+  };
+} & {
+  "commands/execute": {
+    agentId: string;
+    line: string;
+    submittedAttachments: readonly unknown[];
   };
 };
 import { spawn } from "node:child_process";
@@ -165,7 +177,9 @@ export async function startFixture(
         method: M,
         args: RpcRequestMap[M],
       ) => {
-        const result = RpcSchema.parse(
+        const schema =
+          method === "commands/execute" ? GenericRpcSchema : RpcSchema;
+        const result = schema.parse(
           await requestJson("/api/" + method, {
             type: "client-request",
             rpcId: crypto.randomUUID(),

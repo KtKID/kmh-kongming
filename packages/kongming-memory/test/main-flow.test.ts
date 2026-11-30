@@ -214,3 +214,113 @@ await test("M08 / F01：原始为空时保留已有冻结 A 不回退", async ()
     await send(host, A);
   });
 });
+
+await test("M09 / F05：自动压缩成功时刷新冻结并按 compactionId 去重，失败或跨会话不刷新", async () => {
+  const { CompactionId } = await import("@deepseek-ai/dsh-compaction");
+  const { SessionId } = await import("@deepseek-ai/dsh-session");
+  await fixture(
+    A,
+    A,
+    [reply("初始回答"), reply("普通会话回答"), reply("验证压缩后请求")],
+    async (host) => {
+      await send(host, A, "建立历史消息");
+      await writeFile(host.files.original, B);
+
+      // 1) 其他会话压缩成功不影响孔明冻结
+      const ordinary = await host.createAgent(
+        SessionId("ordinary-auto-compact"),
+      );
+      ordinary.followup(
+        createUserMessage({
+          content: [{ type: "text", text: "普通会话" }],
+          source: { kind: "user" },
+        }),
+      );
+      await ordinary.whenIdle();
+      const otherSeq = ordinary.session.surface.nodes[1];
+      assert.ok(otherSeq !== undefined);
+      const otherId = CompactionId("auto-other-session");
+      ordinary.session.append("compaction/start", {
+        compactionId: otherId,
+        turn: 1,
+      });
+      ordinary.session.append("compaction/summary", {
+        compactionId: otherId,
+        summary: [{ type: "text", text: "普通会话摘要" }],
+        shadowedRange: { start: otherSeq, end: otherSeq },
+        shadowedSeqs: [otherSeq],
+        shadowedTokenCount: 10,
+        provider: "mock",
+        model: "mock",
+      });
+      ordinary.session.append("compaction/end", {
+        compactionId: otherId,
+        turn: 1,
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      assert.deepEqual(await readFile(host.files.frozen), Buffer.from(A));
+
+      // 2) 当前会话自动压缩失败（带 error）或缺少 summary 时不刷新
+      const failedId = CompactionId("auto-failed");
+      const firstSeq = host.agent.session.surface.nodes[1];
+      assert.ok(firstSeq !== undefined);
+      host.agent.session.append("compaction/start", {
+        compactionId: failedId,
+        turn: 1,
+      });
+      host.agent.session.append("compaction/summary", {
+        compactionId: failedId,
+        summary: [{ type: "text", text: "失败前残留摘要" }],
+        shadowedRange: { start: firstSeq, end: firstSeq },
+        shadowedSeqs: [firstSeq],
+        shadowedTokenCount: 10,
+        provider: "mock",
+        model: "mock",
+      });
+      host.agent.session.append("compaction/end", {
+        compactionId: failedId,
+        turn: 1,
+        error: "429 quota exceeded",
+      });
+      const orphanId = CompactionId("auto-orphan");
+      host.agent.session.append("compaction/end", {
+        compactionId: orphanId,
+        turn: 1,
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      assert.deepEqual(await readFile(host.files.frozen), Buffer.from(A));
+
+      // 3) 当前会话自动压缩成功（compaction/start + compaction/summary + 无错 compaction/end）刷新为 B
+      const okId = CompactionId("auto-ok-1");
+      host.agent.session.append("compaction/start", {
+        compactionId: okId,
+        turn: 1,
+      });
+      host.agent.session.append("compaction/summary", {
+        compactionId: okId,
+        summary: [{ type: "text", text: "自动摘要" }],
+        shadowedRange: { start: firstSeq, end: firstSeq },
+        shadowedSeqs: [firstSeq],
+        shadowedTokenCount: 10,
+        provider: "mock",
+        model: "mock",
+      });
+      host.agent.session.append("compaction/end", {
+        compactionId: okId,
+        turn: 1,
+      });
+      // 刷新后下一条请求应实际加载版本 B；同 compactionId 重复到达不覆盖后续修改（去重）
+      await new Promise((r) => setTimeout(r, 20));
+      assert.deepEqual(await readFile(host.files.frozen), Buffer.from(B));
+      await send(host, B, "确认压缩后冻结已生效");
+
+      await writeFile(host.files.original, C);
+      host.agent.session.append("compaction/end", {
+        compactionId: okId,
+        turn: 1,
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      assert.deepEqual(await readFile(host.files.frozen), Buffer.from(B));
+    },
+  );
+});

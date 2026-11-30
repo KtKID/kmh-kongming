@@ -6,6 +6,7 @@
     "rootDir": ".",
     "outDir": "lib",
     "declaration": true,
+    "sourceMap": true,
     "verbatimModuleSyntax": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,

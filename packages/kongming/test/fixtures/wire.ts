@@ -51,6 +51,15 @@ export const RpcSchema = z.object({
     }),
   ]),
 });
+export const GenericRpcSchema = z.object({
+  result: z.discriminatedUnion("ok", [
+    z.object({ ok: z.literal(true), value: z.unknown() }),
+    z.object({
+      ok: z.literal(false),
+      error: z.object({ message: z.string() }),
+    }),
+  ]),
+});
 export const FailureSchema = z.object({ message: z.string() });
 export const apiSchemas = {
   "/api/kmh-kongming/control": ControlResultSchema,

@@ -15,11 +15,15 @@ import {
   type MemoryMockHost,
   type MockReply,
 } from "./fixtures/mock-host.ts";
-import { defaultMemoryConfig } from "./fixtures/config.ts";
 
 const reminderKind = "kongming-memory-v1:reminder";
 const frozen = "原有事实：青竹\n";
 const saveTool = "kongming_memory_save";
+const explicitReminderPrompt = [
+  "请判断是否需要记录长期记忆，需要时调用 kongming_memory_save 追加，寒暄、天气等琐事不记录。",
+  "原始记忆文件：{{originalMemoryPath}}",
+  "冻结记忆文件：{{frozenMemoryPath}}",
+].join("\n");
 
 /** 单条纯文本回复脚本，模拟模型直接给出结论。 */
 function textReply(text: string): StreamChunk[] {
@@ -98,7 +102,7 @@ async function fixture(
       home,
       projectDir,
       replies,
-      reminderPrompt: defaultMemoryConfig().reminderPrompt,
+      reminderPrompt: explicitReminderPrompt,
       fileTools: true,
     });
     await task(host);

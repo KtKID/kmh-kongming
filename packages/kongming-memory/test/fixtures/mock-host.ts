@@ -34,8 +34,9 @@ export interface MockHostOptions {
   /** 按真实请求顺序消费，包含 purpose=compaction 的摘要请求。 */
   readonly replies: readonly MockReply[];
   readonly promptTemplate?: string;
-  /** 冻结主链路默认关闭提醒；收尾用例显式使用真实配置文案。 */
+  /** 冻结主链路默认关闭提醒；收尾用例显式传入非空文案。 */
   readonly reminderPrompt?: string;
+  readonly maxFrozenChars?: number;
   readonly fileTools?: boolean;
 }
 export interface MemoryMockHost {
@@ -117,6 +118,9 @@ export async function createMockHost(
       ...(options.promptTemplate === undefined
         ? {}
         : { promptTemplate: options.promptTemplate }),
+      ...(options.maxFrozenChars === undefined
+        ? {}
+        : { maxFrozenChars: options.maxFrozenChars }),
       reminderPrompt: options.reminderPrompt ?? "",
     });
     ctx.provide("kongmingMemoryV1", memory);

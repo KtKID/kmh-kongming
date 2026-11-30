@@ -21,6 +21,7 @@ import { defaultConfig, defaultMemoryConfig } from "./fixtures/config.ts";
 import {
   createHost,
   getAgent,
+  TEST_REMINDER_PROMPT,
   type Host,
   type HostPaths,
 } from "./fixtures/host.ts";
@@ -58,9 +59,7 @@ function installMemory(ctx: Context, paths: HostPaths, reminders = false) {
           Memory.resolveMemoryFiles(paths.home),
           {
             ...defaultMemoryConfig(),
-            reminderPrompt: reminders
-              ? defaultMemoryConfig().reminderPrompt
-              : "",
+            reminderPrompt: reminders ? TEST_REMINDER_PROMPT : "",
           },
         ),
       );

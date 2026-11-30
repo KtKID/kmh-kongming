@@ -1,4 +1,5 @@
 /** 固定会话运行时：复用生产 Session Controller 的创建、恢复和模型选择。 */
+import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Context } from "@deepseek-ai/cordis";
@@ -12,6 +13,7 @@ import { validateProjectDir, type RuntimePaths } from "../paths.ts";
 import { BindingStore, type Binding } from "./binding-store.ts";
 import { mountPrompt } from "./prompt.ts";
 import { mountDispatch } from "../dispatch/tools.ts";
+import { mountResetCommand, mountResetTool } from "./reset.ts";
 import { KongmingControl } from "./control.ts";
 import type { EnsureResult } from "./protocol.ts";
 export type { RuntimePaths } from "../paths.ts";
@@ -19,6 +21,7 @@ export type { RuntimePaths } from "../paths.ts";
 export class KongmingRuntime {
   private readonly store: BindingStore;
   private pending: Promise<EnsureResult> | undefined;
+  private rotating: Promise<EnsureResult> | undefined;
   private restoring: Promise<void> | undefined;
   private agent: Agent | undefined;
   private closed = false;
@@ -48,6 +51,10 @@ export class KongmingRuntime {
     ctx.on("kongming/visit-agents", async (visit) => {
       if (!this.closed && this.agent !== undefined) await visit(this.agent);
     });
+    ctx.effect(
+      () => mountResetCommand(this.ctx, this),
+      "kmh-kongming: reset command",
+    );
     ctx.effect(
       // 将异步收尾注册到插件作用域。
       () => {
@@ -137,7 +144,61 @@ export class KongmingRuntime {
     return { sessionId: id, cwd: binding.cwd };
   }
 
-  /** 为当前 Agent 接上控制器、提示词和委派工具，再通知可选扩展。 */
+  /** 创建并换绑全新空白会话（保留旧会话文件与历史），并发请求合并为一次。 */
+  rotateSession(signal?: AbortSignal): Promise<EnsureResult> {
+    if (this.closed) return Promise.reject(Error("孔明插件已停用"));
+    if (this.rotating !== undefined) return this.rotating;
+    const operation = this.rotateOnce(signal);
+    this.rotating = operation;
+    operation
+      .finally(() => {
+        if (this.rotating === operation) this.rotating = undefined;
+      })
+      .catch(() => {
+        /* 失败由当前调用者接收，后续重试可重新发起换绑。 */
+      });
+    return operation;
+  }
+
+  /** 沿用原工作目录与预设创建新会话、落盘身份并切换 Agent 绑定。 */
+  private async rotateOnce(signal?: AbortSignal): Promise<EnsureResult> {
+    await this.pending?.catch(() => undefined);
+    signal?.throwIfAborted();
+    const current = this.binding ?? (await this.store.readExisting());
+    if (current === undefined) return this.ensure();
+    const oldAgent = this.agent;
+    const newId = SessionId(randomUUID());
+    const created = await this.ctx.sessionController.create({
+      sessionId: newId,
+      cwd: current.cwd,
+      ...(current.agentPreset === undefined
+        ? {}
+        : { agentPreset: current.agentPreset }),
+    });
+    const resolved = await this.ctx.sessionController.resolveAgent(newId);
+    if ("error" in resolved)
+      throw Error(`孔明新会话初始化失败：${resolved.error.message}`);
+    if (!(await this.ctx.sessions.flush(resolved.agent.session)))
+      throw Error("孔明新会话保存失败，请重试");
+    const workspace = await this.ctx.workspaceRegistry.create(current.cwd);
+    await workspace.attachSession(newId);
+    const resolvedPreset = created.agentPreset ?? current.agentPreset;
+    const nextBinding: Binding = {
+      version: 1,
+      phase: "ready",
+      sessionId: newId,
+      cwd: current.cwd,
+      ...(resolvedPreset === undefined ? {} : { agentPreset: resolvedPreset }),
+    };
+    await this.store.commit(nextBinding);
+    this.binding = nextBinding;
+    if (oldAgent !== undefined && oldAgent !== resolved.agent)
+      await this.releaseAgent(oldAgent);
+    this.bindAgent(resolved.agent);
+    return { sessionId: newId, cwd: nextBinding.cwd };
+  }
+
+  /** 为当前 Agent 接上控制器、提示词、委派和重置工具，再通知可选扩展。 */
   private bindAgent(agent: Agent): void {
     this.agent = agent;
     if (this.boundControl?.agent !== agent)
@@ -145,8 +206,12 @@ export class KongmingRuntime {
     if (!this.agentBindings.has(agent)) {
       const offPrompt = mountPrompt(agent, this.config);
       const offDispatch = mountDispatch(this.ctx, agent);
-      // 先清理委派监听，再移除该 Agent 的提示词段落。
+      const offReset = mountResetTool(this.ctx, agent, (signal) =>
+        this.rotateSession(signal),
+      );
+      // 先清理工具挂载，再移除该 Agent 的提示词段落。
       this.agentBindings.set(agent, () => {
+        offReset();
         offDispatch();
         offPrompt();
       });
@@ -186,6 +251,9 @@ export class KongmingRuntime {
     });
     await this.pending?.catch(() => {
       /* 准备失败已返回调用者，卸载继续收敛现有工作。 */
+    });
+    await this.rotating?.catch(() => {
+      /* 换绑失败已返回调用者，卸载继续收敛现有工作。 */
     });
     if (this.agent !== undefined) {
       const agent = this.agent;

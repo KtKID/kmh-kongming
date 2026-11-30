@@ -4,8 +4,24 @@ import type {
   AssembleContext,
   PromptPresentation,
 } from "@deepseek-ai/dsh-system-prompt";
-import type { KongmingMemoryV1 } from "./types.ts";
+import type { KongmingMemoryV1, MemoryFiles } from "./types.ts";
 import type { Config } from "./config.ts";
+
+/** 冻结记忆超出字符上限时仅保留最新末尾并附文件索引提示；0 表示不限制。 */
+export function formatFrozenMemory(
+  frozen: string,
+  maxFrozenChars: number,
+  files: MemoryFiles,
+): string {
+  if (maxFrozenChars === 0 || frozen.length <= maxFrozenChars) return frozen;
+  const tail = frozen.slice(-maxFrozenChars);
+  const firstNewline = tail.indexOf("\n");
+  const aligned =
+    firstNewline !== -1 && firstNewline < tail.length - 1
+      ? tail.slice(firstNewline + 1)
+      : tail;
+  return `[已截断：冻结记忆共 ${frozen.length} 字，超出上限 ${maxFrozenChars} 字，仅注入最新部分；完整历史见 ${files.original} / ${files.frozen}，回查早期记录请按需 read/grep]\n${aligned}`;
+}
 
 /** 为指定 Agent 注册组装贡献；返回同步移除函数，读取错误交给实际请求反馈。 */
 export function mountFrozenPrompt(
@@ -59,7 +75,11 @@ export async function assembleFrozenPrompt(
               case "{{frozenMemoryPath}}":
                 return memory.files.frozen;
               case "{{frozenMemory}}":
-                return frozen;
+                return formatFrozenMemory(
+                  frozen,
+                  config.maxFrozenChars,
+                  memory.files,
+                );
               default:
                 return placeholder;
             }

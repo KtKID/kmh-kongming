@@ -6,7 +6,7 @@ description: 孔明独立记忆插件的冻结加载、收尾 steer、手动压�
 
 ## 概述
 
-`@kmh/kongming-memory-v1` 为孔明提供稳定的冻结记忆。每次启动绑定孔明会话时，插件把原始记忆的当前完整内容发布为冻结记忆；原始为空时保留已有冻结版本。启用期间，每次模型提示词装配读取完整冻结正文，日常新增经孔明专属保存工具追加到原始文件。手动 `/compact` 成功后发布新版冻结文件，后续读取等待发布完成。
+`@kmh/kongming-memory-v1` 为孔明提供稳定的冻结记忆。每次启动绑定孔明会话时，插件把原始记忆的当前完整内容发布为冻结记忆；原始为空时保留已有冻结版本。启用期间，每次模型提示词装配读取冻结正文（超出 `maxFrozenChars` 上限时截留最新部分并附文件索引提示），日常新增经孔明专属保存工具按「人类长期记忆」标准按需追加到原始文件。手动 `/compact` 与自动压缩成功后均发布新版冻结文件，后续读取等待发布完成。
 
 ## 目录
 
@@ -43,10 +43,11 @@ description: 孔明独立记忆插件的冻结加载、收尾 steer、手动压�
 
 本包分别配置系统记忆上下文和任务收尾提醒。孔明和军机阁的默认文案由[记忆配置](src/config.ts)统一提供，孔明自身的人格与身份由[孔明插件](../kongming/README.md#启动与配置)配置。
 
-| 配置键           | Schema 默认值          | 内容与送达位置                                                                              |
-| ---------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| `promptTemplate` | 文件路径与冻结正文模板 | 文件路径说明与完整冻结正文，在 `system-prompt/assemble` 中形成系统提示词段落。              |
-| `reminderPrompt` | 长期条目维护说明       | 普通任务收尾时的维护说明，通过 `agent.steer()` 进入同一轮的后续步骤；空或全空白时停用提醒。 |
+| 配置键           | Schema 默认值            | 内容与送达位置                                                                                                                           |
+| ---------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `promptTemplate` | 文件路径、标准与冻结正文 | 包含三项占位符及「长期偏好与约束 / 项目决定、原因和进度 / 未完成承诺与阻塞」记录标准，在 `system-prompt/assemble` 中形成系统提示词段落。 |
+| `maxFrozenChars` | `30000`                  | 冻结记忆注入最大字符数（`0` 表示不限制）；超限时仅截留末尾最新部分并提示完整历史按需 `read`/`grep`。                                     |
+| `reminderPrompt` | `""`（默认关闭）         | 普通任务收尾时的维护说明；显式配置非空文案时通过 `agent.steer()` 进入同一轮后续步骤，默认空串不触发额外轮。                              |
 
 `promptTemplate` 必须包含 `{{originalMemoryPath}}`、`{{frozenMemoryPath}}`、`{{frozenMemory}}`，分别填入原始路径、冻结路径和完整冻结正文。缺少变量、空模板或错误类型会使配置校验失败。变量替换只执行一次，冻结正文中的花括号、美元符号和其他模板样式保持原文。
 
@@ -102,16 +103,16 @@ description: 孔明独立记忆插件的冻结加载、收尾 steer、手动压�
 
 | 文件                                   | 作用、处理与关键函数                                                                                                                                                                                                                                                          |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [src/config.ts](src/config.ts)         | `Config` 校验三项必需模板变量与字符串类型，提供统一的冻结模板与收尾提醒默认值。                                                                                                                                                                                               |
+| [src/config.ts](src/config.ts)         | `Config` 校验三项必需模板变量、`maxFrozenChars` 非负整数及字符串类型，默认关闭每轮 steer 并提供「人类长期记忆」模板默认值。                                                                                                                                                   |
 | [src/index.ts](src/index.ts)           | `apply()` 解析 home 并提供 `kongmingMemoryV1`；`createMemoryService()` 使用共享工厂并绑定孔明事件。                                                                                                                                                                           |
 | [src/agent.ts](src/agent.ts)           | `createAgentMemoryService()` 串行管理初始化、追加和发布，为指定 Agent 装配冻结提示词、工具、提醒与压缩刷新。                                                                                                                                                                  |
 | [src/types.ts](src/types.ts)           | 定义 `MemoryFiles` 与 `KongmingMemoryV1` 服务，声明提醒来源中的会话 ID 和轮次，供装配、去重与调用方共用。                                                                                                                                                                     |
 | [src/kongming.ts](src/kongming.ts)     | `mountKongmingMemory()` 订阅就绪、访问已有 Agent 和分离事件。每个 Agent 保留一份准备与释放记录，后装能力可接回原会话，清理函数幂等。初始化失败由读取路径和诊断日志报告。                                                                                                      |
 | [src/files.ts](src/files.ts)           | `resolveMemoryFiles(home)` 校验绝对路径；`initializeMemoryFiles()` 补齐原始文件，并独占发布首次冻结；`appendOriginalFile()` 仅追加非空白条目并按需补分隔；`readFrozenFile()` 完整读取 UTF-8；`replaceFrozenFile()` 经同目录临时文件原子发布原始字节。文件错误保留路径和原因。 |
 | [src/tool.ts](src/tool.ts)             | `mountMemoryTool()` 在绑定的 Agent 作用域注册 `kongming_memory_save`；工具仅追加、限制调用方并返回保存回执，随绑定释放注销。                                                                                                                                                  |
-| [src/prompt.ts](src/prompt.ts)         | `mountFrozenPrompt()` 为指定 Agent 绑定装配并返回清理函数。`assembleFrozenPrompt()` 委托现有段落，等待完整冻结读取，再单次替换模板；卸载活动标记覆盖等待前后，保留基础组装结果。                                                                                              |
+| [src/prompt.ts](src/prompt.ts)         | `formatFrozenMemory()` 按 `maxFrozenChars` 截留最新末尾并保留索引提示；`mountFrozenPrompt()` / `assembleFrozenPrompt()` 装配并保留 `$&` 与占位符字面量。                                                                                                                      |
 | [src/steer.ts](src/steer.ts)           | `mountMemoryReminder()` 监听收尾并检查轮次保护；`hasMemoryReminder()` 检查历史和已接纳队列证据；`createMemoryReminder()` 填入路径并标注来源。需要保存时，模型调用专属工具追加条目。                                                                                           |
-| [src/compaction.ts](src/compaction.ts) | `mountCompactionRefresh()` 根据成功回执的 `sourceEventSeq` 定位摘要，核对同一命令与压缩 ID 的 start/end；`refreshAfterCompaction()` 等待服务完整发布。清理等待已发起的刷新结束。                                                                                              |
+| [src/compaction.ts](src/compaction.ts) | `mountCompactionRefresh()` 同时监听手动 `command/done` 与自动压缩无错 `compaction/end`，经 `buildCompactionResult()` 关联记录并按 `compactionId` 去重；`refreshAfterCompaction()` 等待服务完整发布。                                                                          |
 | [build.ts](build.ts)                   | `buildPlugin()` 清理 `lib` 并调用严格 TypeScript 构建，输出运行代码和声明；编译失败向调用方保留诊断。                                                                                                                                                                         |
 
 ### 测试与取证

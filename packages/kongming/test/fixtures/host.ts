@@ -32,6 +32,13 @@ export interface HostOptions extends HostPaths {
   readonly memoryPlugin?: boolean;
 }
 
+export const TEST_REMINDER_PROMPT = [
+  "每次完成对话或完成任务后，把有价值的内容和踩坑记录到记忆文件里",
+  "需要记录时调用 kongming_memory_save 工具追加一条新条目。",
+  "原始记忆文件：{{originalMemoryPath}}",
+  "冻结记忆文件：{{frozenMemoryPath}}",
+].join("\n");
+
 /** 从真实注册表取活动 Agent；缺失时明确报告初始化失败。 */
 export function getAgent(ctx: Context, id: SessionId) {
   const agent = ctx.agents.get(id);
@@ -55,9 +62,7 @@ export async function createCoreHost({
         "kongmingMemoryV1",
         createMemoryService(ctx, resolveMemoryFiles(home), {
           ...defaultMemoryConfig(),
-          reminderPrompt: memoryReminder
-            ? defaultMemoryConfig().reminderPrompt
-            : "",
+          reminderPrompt: memoryReminder ? TEST_REMINDER_PROMPT : "",
         }),
       );
     await ctx.plugin(Persistence, { root: join(home, "sessions") });

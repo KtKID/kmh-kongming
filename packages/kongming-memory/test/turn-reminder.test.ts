@@ -23,6 +23,12 @@ import { createMemoryService } from "../src/index.ts";
 const reminderKind = "kongming-memory-v1:reminder";
 const instruction =
   "每次完成对话或完成任务后，把有价值的内容和踩坑记录到记忆文件里";
+const explicitReminderPrompt = [
+  instruction,
+  "需要记录时调用 kongming_memory_save 工具追加一条新条目；寒暄、天气等琐事不记录。",
+  "原始记忆文件：{{originalMemoryPath}}",
+  "冻结记忆文件：{{frozenMemoryPath}}",
+].join("\n");
 const frozen = "原有事实：青竹\n";
 
 function textReply(
@@ -109,7 +115,7 @@ async function fixture(
     frozen: string;
   }) => readonly MockReply[],
   task: (host: MemoryMockHost) => Promise<void>,
-  prompt = defaultMemoryConfig().reminderPrompt,
+  prompt = explicitReminderPrompt,
 ) {
   const root = await mkdtemp(join(tmpdir(), "memory-turn-reminder-"));
   const projectDir = root;
@@ -311,11 +317,10 @@ await test("R05 / S11：提醒进入队列后重建服务，既有证据阻止�
         ) {
           restored = true;
           await host.memory.close();
-          const memory = createMemoryService(
-            host.ctx,
-            host.files,
-            defaultMemoryConfig(),
-          );
+          const memory = createMemoryService(host.ctx, host.files, {
+            ...defaultMemoryConfig(),
+            reminderPrompt: explicitReminderPrompt,
+          });
           await memory.initialize();
           memory.bindAgent(host.agent);
         }
@@ -351,11 +356,10 @@ await test("R07：同轮已有军机阁旧提醒时，共享记忆不会重复�
           );
         },
       );
-      const memory = createMemoryService(
-        host.ctx,
-        host.files,
-        defaultMemoryConfig(),
-      );
+      const memory = createMemoryService(host.ctx, host.files, {
+        ...defaultMemoryConfig(),
+        reminderPrompt: explicitReminderPrompt,
+      });
       await memory.initialize();
       memory.bindAgent(host.agent);
       await send(host);
@@ -366,7 +370,16 @@ await test("R07：同轮已有军机阁旧提醒时，共享记忆不会重复�
   );
 });
 
-await test("R06：空配置停用提醒，自定义配置只经 steer 送达", async () => {
+await test("R06：默认及空配置停用提醒，自定义配置只经 steer 送达", async () => {
+  await fixture(
+    () => [textReply("直接完成")],
+    async (host) => {
+      await send(host);
+      assert.equal(host.requests.length, 1);
+      assert.equal(reminders(host).length, 0);
+    },
+    defaultMemoryConfig().reminderPrompt,
+  );
   await fixture(
     () => [textReply("直接完成")],
     async (host) => {

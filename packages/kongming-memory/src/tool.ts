@@ -25,16 +25,18 @@ export function mountMemoryTool(
     defineTool({
       name: "kongming_memory_save",
       description:
-        "Append one new entry to this agent's long-term memory file. " +
-        "Append-only: existing entries can never be modified or deleted through this tool. " +
-        "Record only durable value such as stable preferences, decisions, conclusions and pitfalls; " +
-        "do not record trivial content such as weather, greetings or ephemeral task details.",
+        "Append one concise entry to this agent's long-term memory file (append-only; existing entries cannot be edited or deleted). " +
+        "Before saving, ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? " +
+        "Focus on: (1) long-term preferences and constraints (what must or must not be done), " +
+        "(2) project decisions, rationale, and progress (which project, why, and where it stands), " +
+        "(3) pending commitments and blockers (what remains and who/what it waits on; never record planned work as done). " +
+        "Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, single-task step-by-step details, draft discussions, or trivia.",
       parameters: {
         content: {
           type: "string",
           required: true,
           description:
-            "Complete self-contained markdown entry to append; future sessions read it without this conversation's context.",
+            "One concise self-contained markdown sentence/line (1-2 lines) capturing durable constraints, project decisions/progress, or blockers without task-level step details.",
         },
       },
       output: {
