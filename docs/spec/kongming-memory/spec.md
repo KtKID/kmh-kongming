@@ -52,29 +52,29 @@
 - WHEN 自动压缩以带 `error` 的 `compaction/end` 结束或另一普通会话压缩成功
 - THEN 当前孔明会话 `MEMORY.frozen.md` 保持版本 A 不变
 
-## feat03: Markdown 五分区记录、主动必记、自动补日期与记忆提示词评测集
+## feat03: Markdown 四分区记录、主动必记、自动补日期与记忆提示词评测集
 
-> 状态：已实现（`hydrogen-flash` 15/15 达标；`codex-cli` / 内置 `minimax` 待夜间结束后复跑）
+> 状态：已实现（`evals/memory-prompt/` 已建立并持续对齐规则）
 
-把 `MEMORY.md` 按长期偏好与约束、短期偏好、用户性格与沟通风格、在做的事情、计划与阻塞五个 Markdown 分区结构化只增不减落盘，并对 `evals/memory-prompt/` 建立提示词盲测评分机制。
+把 `MEMORY.md` 按长期偏好与约束、用户性格与沟通风格、在做的事情、计划与阻塞四个 Markdown 分区结构化只增不减落盘（不记短期/临时偏好），并对 `evals/memory-prompt/` 建立提示词盲测评分机制。
 
-### 场景1: 按五分区只增不减写入并自动补齐短期偏好与计划日期
+### 场景1: 按四分区只增不减写入并自动为计划与阻塞补日期
 
-- GIVEN 调用 `kongming_memory_save` 并传入合法 `section`（`long_term_preferences`、`short_term_preferences`、`user_profile`、`active_projects`、`plans_and_blockers`）
-- WHEN `section` 为 `short_term_preferences` 或 `plans_and_blockers` 且内容未带 `YYYY-MM-DD` 日期
-- THEN 工具通过同目录临时文件原子重写原始文件，将新条目插入目标 `## ` 分区末尾（不修改已有条目），并自动前置 `[YYYY-MM-DD]` 日期；分区不存在时在文末新建；非法 `section` 报错拒绝
+- GIVEN 调用 `kongming_memory_save` 并传入合法 `section`（`long_term_preferences`、`user_profile`、`active_projects`、`plans_and_blockers`）
+- WHEN `section` 为 `plans_and_blockers` 且内容未带 `YYYY-MM-DD` 日期
+- THEN 工具通过同目录临时文件原子重写原始文件，将新条目插入目标 `## ` 分区末尾（不修改已有条目），并自动前置 `[YYYY-MM-DD]` 日期；分区不存在时在文末新建；非法 `section`（含已移除的 `short_term_preferences`）报错拒绝
 
-### 场景2: 提示词覆盖主动必记、长期/短期区分、用户性格与禁密钥红线
+### 场景2: 提示词覆盖主动必记、禁记短期偏好、用户性格与禁密钥红线
 
 - GIVEN 启用 `@kmh/kongming-memory-v1` 默认配置
 - WHEN 装配系统提示词并向模型下发 `kongming_memory_save`
-- THEN 明确引导用户主动要求记住的内容必须记录、严格区分长期偏好与短期偏好、归纳用户性格与沟通风格、计划带日期且不写成已完成、严禁写入密钥/token，并能通过 `evals/memory-prompt/`（`inspect` + `replay`）量化评估 15 题盲测表现
+- THEN 明确引导用户主动要求记住的内容必须记录、只记长期偏好（不记短期/临时偏好）、归纳用户性格与沟通风格、计划带日期且不写成已完成、严禁写入密钥/token，并能通过 `evals/memory-prompt/`（`inspect` + `replay`）量化评估 15 题盲测表现
 
 ## Changelog
 
 - 2026-11-30 · 新增 · feat01（场景1–3）· 记忆提示词与工具改为一句话高密度标准、默认关闭每轮强推 steer、新增 `maxFrozenChars` 注入上限护栏 · [任务记录](tasks/task-memory-compact-and-session-reset.md) · 已验收（2026-12-01 验收通过）
 - 2026-11-30 · 新增 · feat02（场景1–2）· 监听自动压缩 `compaction/end` 成功回执联动刷新冻结记忆 · [任务记录](tasks/task-memory-compact-and-session-reset.md) · 已验收（2026-12-01 验收通过）
-- 2026-12-01 · 新增 · feat03（场景1–2）· Markdown 五分区写入、自动补日期、主动必记与 `evals/memory-prompt/` 15 题评测集（`v1-hydrogen-flash` 15/15）· 已实现（待 `codex-cli` / 内置 `minimax` 真模型对比）
+- 2026-12-01 · 新增 · feat03（场景1–2）· Markdown 四分区写入（`long_term_preferences` / `user_profile` / `active_projects` / `plans_and_blockers`）、不记短期偏好、主动必记、计划自动补日期与 `evals/memory-prompt/` 15 题评测集 · 已实现
 ## 用量
 
 | 期次 | 开始 | 结束 | 做了什么 | 工具 · 模型 | 输入 | 缓存写入 | 缓存读取 | 输出 | 会话 |
