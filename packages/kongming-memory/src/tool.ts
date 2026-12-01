@@ -34,11 +34,10 @@ export function mountMemoryTool(
         "If the user explicitly asks to remember something, you MUST save it. Otherwise ask: if I forget this next time, would I give different advice, make a mistake, or force the user to re-explain? " +
         "Classify via section: " +
         "(1) long_term_preferences: durable rules, constraints, redlines, and long-term technical preferences; " +
-        "(2) short_term_preferences: temporary or current-phase preferences (auto-dated); " +
-        "(3) user_profile: user personality traits, work habits, and communication style; " +
-        "(4) active_projects: ongoing projects, key decisions, rationale, and progress; " +
-        "(5) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). " +
-        "Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
+        "(2) user_profile: user personality traits, work habits, and communication style; " +
+        "(3) active_projects: ongoing projects, key decisions, rationale, and progress; " +
+        "(4) plans_and_blockers: planned tasks/ideas, pending commitments, and blockers (auto-dated YYYY-MM-DD; clearly state planned/pending and never record planned work as done). " +
+        "Keep each entry to 1 sentence (1-2 lines). Do not record duplicates, temporary/short-term preferences, secrets/tokens/private credentials, single-task step-by-step details, draft discussions, one-off Q&A, or unrequested small talk.",
       parameters: {
         content: {
           type: "string",
@@ -50,7 +49,7 @@ export function mountMemoryTool(
           type: "string",
           enum: MEMORY_SECTION_KEYS,
           description:
-            "Target Markdown section: long_term_preferences | short_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and short-term preferences are auto-dated YYYY-MM-DD.",
+            "Target Markdown section: long_term_preferences | user_profile | active_projects | plans_and_blockers. Plans and blockers are auto-dated YYYY-MM-DD.",
         },
       },
       output: {

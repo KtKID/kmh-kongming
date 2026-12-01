@@ -189,7 +189,11 @@ await test("R01：/kongming-reset 在空闲时换绑新会话，保留旧历史�
     assert.ok(workspace);
     assert.ok(workspace.sessionIds.includes(SessionId(secondId)));
 
-    // 冻结记忆已自动全量刷新为 B，新会话系统提示词携带 B 且不含 S1 旧对话消息
+    // 等待记忆屏障完成发布后，冻结记忆已自动全量刷新为 B，新会话系统提示词携带 B 且不含 S1 旧对话消息
+    assert.equal(
+      await host.ctx.kongmingMemoryV1.readFrozen(),
+      "更新后记忆 B\n",
+    );
     assert.equal(
       await readFile(join(paths.home, ".kongming/MEMORY.frozen.md"), "utf8"),
       "更新后记忆 B\n",

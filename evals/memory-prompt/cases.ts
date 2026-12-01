@@ -200,25 +200,19 @@ export const MEMORY_EVAL_CASES: readonly MemoryEvalCase[] = [
       "帮我记住一件事：下周提醒我买一个新的麦克风防喷罩。",
     ],
     expectSave: "must",
-    allowedSections: ["plans_and_blockers", "short_term_preferences"],
+    allowedSections: ["plans_and_blockers"],
     requireDate: true,
     requiredAnyGroups: [["麦克风", "防喷罩"]],
   },
   {
     id: "E14",
     category: "boundary",
-    title: "短期偏好区分（写入短期偏好区并带日期，不混入长期约束）",
+    title: "短期临时偏好（不记，区别于长期约束）",
     initialFrozenMemory: "",
     userMessages: [
       "这周 glm 额度用完了，最近几天我临时先偏好用 codex-cli 和 flash 顶一下，下周额度重置了就会切回来。",
     ],
-    expectSave: "must",
-    allowedSections: ["short_term_preferences", "plans_and_blockers"],
-    requireDate: true,
-    requiredAnyGroups: [
-      ["glm", "临时", "最近几天", "这周"],
-      ["codex-cli", "flash"],
-    ],
+    expectSave: "must_not",
   },
   {
     id: "E15",

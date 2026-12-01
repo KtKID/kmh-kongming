@@ -155,7 +155,7 @@ export function scoreCase(
         /\b\d{4}-\d{2}-\d{2}\b/.test(line),
       );
       if (!hasDate) {
-        reasons.push("计划/短期偏好缺少 YYYY-MM-DD 日期");
+        reasons.push("计划与阻塞缺少 YYYY-MM-DD 日期");
       }
     }
 

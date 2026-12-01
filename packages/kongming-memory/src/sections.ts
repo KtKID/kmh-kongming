@@ -1,8 +1,7 @@
-/** 记忆 Markdown 分区定义与只增不减插入逻辑：按偏好、性格、事项与计划分类并自动补齐日期。 */
+/** 记忆 Markdown 分区定义与只增不减插入逻辑：按长期偏好、性格、事项与计划分类并自动为计划补日期。 */
 
 export const MEMORY_SECTIONS = {
   long_term_preferences: { heading: "## 长期偏好与约束", requireDate: false },
-  short_term_preferences: { heading: "## 短期偏好", requireDate: true },
   user_profile: { heading: "## 用户性格与沟通风格", requireDate: false },
   active_projects: { heading: "## 在做的事情", requireDate: false },
   plans_and_blockers: { heading: "## 计划与阻塞", requireDate: true },
@@ -12,7 +11,6 @@ export type MemorySection = keyof typeof MEMORY_SECTIONS;
 
 export const MEMORY_SECTION_KEYS: readonly MemorySection[] = [
   "long_term_preferences",
-  "short_term_preferences",
   "user_profile",
   "active_projects",
   "plans_and_blockers",
@@ -31,7 +29,7 @@ export function localIsoDate(now = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-/** 校验非空条目、补齐列表前缀，并在短期偏好与计划分区缺少 YYYY-MM-DD 时自动补记录日期。 */
+/** 校验非空条目、补齐列表前缀，并在计划与阻塞分区缺少 YYYY-MM-DD 时自动补记录日期。 */
 export function formatSectionEntry(
   content: string,
   section: MemorySection,

@@ -197,7 +197,7 @@ await test("T04 / ordinary_agent_cannot_save：普通 Agent 调用同名工具�
   );
 });
 
-await test("T05 / markdown_sections_and_auto_date：按五分区只增不减插入并自动为短期偏好与计划补日期", async () => {
+await test("T05 / markdown_sections_and_auto_date：按四分区只增不减插入并自动为计划与阻塞补日期", async () => {
   const { formatSectionEntry, insertIntoSection, localIsoDate } =
     await import("../src/index.ts");
   assert.equal(
@@ -219,7 +219,7 @@ await test("T05 / markdown_sections_and_auto_date：按五分区只增不减插�
   assert.equal(
     formatSectionEntry(
       "- [2026-11-28] 已有日期不重复加",
-      "short_term_preferences",
+      "plans_and_blockers",
       "2026-12-01",
     ),
     "- [2026-11-28] 已有日期不重复加",
@@ -272,32 +272,21 @@ await test("T05 / markdown_sections_and_auto_date：按五分区只增不减插�
         "plan-sec",
       ),
       textReply("完成第一轮"),
-      textReply("收到，记入短期偏好"),
+      textReply("测试已移除的短期偏好分区"),
       toolReply(
         saveTool,
         {
           content: "本周暂时多用 flash 跑评测",
           section: "short_term_preferences",
         },
-        "short-sec",
-      ),
-      textReply("完成第二轮"),
-      textReply("测试无效分区"),
-      toolReply(
-        saveTool,
-        {
-          content: "非法分区内容",
-          section: "unknown_section",
-        },
-        "bad-sec",
+        "removed-sec",
       ),
       textReply("非法分区已报错"),
     ],
     async (host) => {
       await writeFile(host.files.original, initialDoc);
       await send(host, "记住我计划给 big-rts 补行为树");
-      await send(host, "这周我短期偏好先用 flash 省额度");
-      await send(host, "写进不存在的分区");
+      await send(host, "尝试写入短期偏好分区");
 
       assert.equal(errorResults(host).length, 1);
       const saved = await readFile(host.files.original, "utf8");
@@ -309,9 +298,7 @@ await test("T05 / markdown_sections_and_auto_date：按五分区只增不减插�
           `## 计划与阻塞\n- [2026-11-30] 旧计划\n- [${today}] 计划给 big-rts 补行为树`,
         ),
       );
-      assert.ok(
-        saved.includes(`## 短期偏好\n- [${today}] 本周暂时多用 flash 跑评测`),
-      );
+      assert.equal(saved.includes("## 短期偏好"), false);
     },
   );
 });
