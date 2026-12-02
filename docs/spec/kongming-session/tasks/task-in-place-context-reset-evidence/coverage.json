@@ -1,0 +1,61 @@
+{
+  "base": "400059e79018d7186e842985a49d72cc93655389",
+  "formats": [
+    "lcov"
+  ],
+  "total": 410,
+  "covered": 410,
+  "percent": 100.0,
+  "files": {
+    "packages/kongming-memory/src/files.ts": {
+      "changed_exec": 145,
+      "covered": 145,
+      "uncovered": ""
+    },
+    "packages/kongming-memory/src/prompt.ts": {
+      "changed_exec": 76,
+      "covered": 76,
+      "uncovered": ""
+    },
+    "packages/kongming-memory/src/sections.ts": {
+      "changed_exec": 9,
+      "covered": 9,
+      "uncovered": ""
+    },
+    "packages/kongming/src/session/reset.ts": {
+      "changed_exec": 54,
+      "covered": 54,
+      "uncovered": ""
+    },
+    "packages/kongming/src/session/runtime.ts": {
+      "changed_exec": 126,
+      "covered": 126,
+      "uncovered": ""
+    }
+  },
+  "not_in_report": {},
+  "exclusions": [],
+  "code_state": {
+    "packages/kongming-memory/src/files.ts": "e40f6f1af6b1778545ad89792cdc041895b2afad",
+    "packages/kongming-memory/src/prompt.ts": "2ba38154a2fe1315053261d241a3b06d565525fb",
+    "packages/kongming-memory/src/sections.ts": "4ec9b02f1deb66905e3f0cc3fc90c46bdf431801",
+    "packages/kongming-memory/test/memory-tool.test.ts": "00bf8ea4b1a6fc2b4a7e2e07f97389553e7c1153",
+    "packages/kongming-memory/test/prompt-config.test.ts": "fe1670c397fd18e1f3df807a1dcffe1a68b28abc",
+    "packages/kongming/src/session/reset.ts": "08d208fdf3ecefdbaf63b94d5d875330f40e7da6",
+    "packages/kongming/src/session/runtime.ts": "a9ffb0e06f0d179cf95231dd54539416fcb12f10",
+    "packages/kongming/test/session-reset.test.ts": "59bdffb805e32e5a03d5d40bc26b4fe058e65316"
+  },
+  "reports": [
+    "docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/all.lcov.info"
+  ],
+  "runs": [
+    {
+      "cmd": "mkdir -p docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence && node --enable-source-maps --test --experimental-test-coverage --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/mem.lcov.info packages/kongming-memory/test/*.test.ts evals/memory-prompt/scorer.test.ts && node --enable-source-maps --test --experimental-test-coverage --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/kongming.lcov.info --test-concurrency=1 packages/kongming/test/*.test.ts && cat docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/mem.lcov.info docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/kongming.lcov.info > docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/all.lcov.info",
+      "exit": 0,
+      "log": "docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/test-run-1.log"
+    }
+  ],
+  "finished_at": 1796192583.014005,
+  "tests_ok": true,
+  "ok": true
+}

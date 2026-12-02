@@ -1,7 +1,6 @@
 /** 孔明固定会话换绑重置：模型工具 kongming_reset_session 与可选斜杠命令 /kongming-reset。 */
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
-import { CommandDefinitionId } from "@deepseek-ai/dsh-commands/brand";
 import type {} from "@deepseek-ai/dsh-commands";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 import type { EnsureResult } from "./protocol.ts";
@@ -16,7 +15,7 @@ export interface ResetHost {
 export function mountResetTool(
   ctx: Context,
   source: Agent,
-  rotate: (signal?: AbortSignal) => Promise<EnsureResult>,
+  scheduleReset: () => void,
 ): () => void {
   let active = true;
   const isSourceActive = () => active && ctx.agents.get(source.id) === source;
@@ -24,8 +23,8 @@ export function mountResetTool(
     defineTool({
       name: "kongming_reset_session",
       description:
-        "Reset Kongming's fixed session by creating and binding a brand-new empty session under the same working directory. " +
-        "Previous conversation history stays archived in the old session log, while the new session loads fresh frozen memory.",
+        "Reset Kongming's conversation context in place by shadowing prior turns while keeping UI history visible " +
+        "and reloading fresh frozen memory for the next turn.",
       parameters: {},
       output: {
         schema: { type: "string" },
@@ -35,8 +34,8 @@ export function mountResetTool(
         signal.throwIfAborted();
         if (agent !== source || !isSourceActive())
           throw Error("孔明会话重置入口已释放");
-        const result = await rotate(signal);
-        return `孔明已换绑至全新会话 ${result.sessionId}（工作目录：${result.cwd}）。旧会话历史已保留，点击侧栏「孔明」即可进入新会话。`;
+        scheduleReset();
+        return `孔明将在本轮回复结束后原地重置会话 ${source.id} 的上下文并刷新记忆，历史记录仍保留在当前界面。`;
       },
     }),
   );
@@ -46,47 +45,60 @@ export function mountResetTool(
   };
 }
 
-/** 可选挂载斜杠命令 /kongming-reset；仅当宿主提供 commands 服务时生效。 */
+/** 可选挂载斜杠命令 /kongming-reset；仅当宿主提供 commands 服务时才按需加载命令品牌包并生效。 */
 export function mountResetCommand(
   ctx: Context,
   runtime: ResetHost,
 ): () => void {
   const fiber = ctx.inject(["commands"], (inner) => {
-    inner.effect(
-      () =>
-        inner.commands.register({
-          definitionId: CommandDefinitionId("@kmh/kongming/kongming-reset"),
-          name: "kongming-reset",
-          description: "重置孔明固定会话并换绑到全新空白会话",
-          async handler(invocation) {
-            if (invocation.rawInput.trim().length > 0)
-              return {
-                kind: "error",
-                text: "用法：/kongming-reset（不接受参数）",
-              };
-            if (invocation.agent.id !== runtime.fixedSessionId)
-              return {
-                kind: "error",
-                text: "仅支持在孔明固定会话中执行 /kongming-reset",
-              };
-            if (invocation.agent.status !== "idle")
-              return {
-                kind: "error",
-                text: "孔明会话正在执行中，请等待空闲后再执行 /kongming-reset",
-              };
-            try {
-              const next = await runtime.rotateSession(invocation.signal);
-              return {
-                kind: "success",
-                text: `孔明已换绑至全新会话 ${next.sessionId}（工作目录：${next.cwd}）。旧会话历史已保留。`,
-              };
-            } catch (error) {
-              return { kind: "error", text: String(error) };
-            }
-          },
-        }),
-      "kmh-kongming: reset command register",
-    );
+    inner.effect(() => {
+      let disposed = false;
+      let unregister: (() => void) | undefined;
+      void import("@deepseek-ai/dsh-commands/brand")
+        .then(({ CommandDefinitionId }) => {
+          if (disposed) return;
+          unregister = inner.commands.register({
+            definitionId: CommandDefinitionId("@kmh/kongming/kongming-reset"),
+            name: "kongming-reset",
+            description: "原地重置孔明当前会话上下文（保留 UI 历史并刷新最新记忆）",
+            async handler(invocation) {
+              if (invocation.rawInput.trim().length > 0)
+                return {
+                  kind: "error",
+                  text: "用法：/kongming-reset（不接受参数）",
+                };
+              if (invocation.agent.id !== runtime.fixedSessionId)
+                return {
+                  kind: "error",
+                  text: "仅支持在孔明固定会话中执行 /kongming-reset",
+                };
+              if (invocation.agent.status !== "idle")
+                return {
+                  kind: "error",
+                  text: "孔明会话正在执行中，请等待空闲后再执行 /kongming-reset",
+                };
+              try {
+                const next = await runtime.rotateSession(invocation.signal);
+                return {
+                  kind: "success",
+                  text: `孔明已原地重置会话 ${next.sessionId} 的上下文（工作目录：${next.cwd}）。历史记录仍保留在当前界面。`,
+                };
+              } catch (error) {
+                return { kind: "error", text: String(error) };
+              }
+            },
+          });
+        })
+        .catch((error: unknown) => {
+          inner.logger.warn(
+            `注册 /kongming-reset 命令失败（缺少 @deepseek-ai/dsh-commands/brand）：${String(error)}`,
+          );
+        });
+      return () => {
+        disposed = true;
+        unregister?.();
+      };
+    }, "kmh-kongming: reset command register");
   });
   return () => {
     fiber.dispose().catch(() => undefined);

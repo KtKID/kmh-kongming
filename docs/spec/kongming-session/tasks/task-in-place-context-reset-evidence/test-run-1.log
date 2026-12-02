@@ -1,0 +1,199 @@
+$ mkdir -p docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence && node --enable-source-maps --test --experimental-test-coverage --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/mem.lcov.info packages/kongming-memory/test/*.test.ts evals/memory-prompt/scorer.test.ts && node --enable-source-maps --test --experimental-test-coverage --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/kongming.lcov.info --test-concurrency=1 packages/kongming/test/*.test.ts && cat docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/mem.lcov.info docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/kongming.lcov.info > docs/spec/kongming-session/tasks/task-in-place-context-reset-evidence/all.lcov.info
+(exit 0)
+
+✔ 用例集校验通过且覆盖必须记/绝不记/边界三类共 15 题 (0.793125ms)
+✔ 评分器能准确抓住漏记、误记、分错区、缺日期、将计划写成完成及泄密 (0.676292ms)
+✔ 真实插件 inspect 与 replay 端到端冒烟通过并输出 Markdown 报告 (1195.693208ms)
+✔ packages/kongming-memory/test/frozen-memory-boundaries.test.ts (98.893709ms)
+✔ packages/kongming-memory/test/frozen-memory.test.ts (97.950042ms)
+✔ M01 / F01：空目录生成两份空文件并在实际请求中加载 (176.210167ms)
+✔ M02 / F01：首次完整复制 raw，保留中文、空行、换行和花括号 (70.576667ms)
+✔ M03 / F01：已有冻结 A 时启动用原始 B 重发，raw B 保留 (77.56825ms)
+✔ M04 / F02：raw 日常修改后连续请求仍使用冻结版本 (59.007917ms)
+✔ M05 / F03：重建独立记忆服务后按原始 B 重发并保留会话身份 (71.898875ms)
+✔ M06 / F04：两次真实手动压缩后第一条请求分别使用新冻结 B、C (91.61425ms)
+✔ M07 / F01：出生为空的冻结在启动时由原始 A 自愈重发 (57.995125ms)
+✔ M08 / F01：原始为空时保留已有冻结 A 不回退 (59.989458ms)
+✔ M09 / F05：自动压缩成功时刷新冻结并按 compactionId 去重，失败或跨会话不刷新 (158.237125ms)
+✔ T01 / reminder_guides_tool_append：收尾提醒含工具名，模型经保存工具追加且冻结不变 (90.862125ms)
+✔ T02 / blank_entry_rejected：空白条目返回工具错误，原始文件保持原样 (80.943042ms)
+✔ T03 / separator_and_serialized：无结尾换行补分隔，并发追加按入队顺序落盘 (27.660833ms)
+✔ T04 / ordinary_agent_cannot_save：普通 Agent 调用同名工具失败且文件不变 (91.438667ms)
+✔ T05 / markdown_sections_and_auto_date：按四分区只增不减插入并自动为计划与阻塞补日期 (78.942209ms)
+✔ B1：两个独立记忆服务并发写入同一 MEMORY.md，两笔成功且均保留落盘 (149.322458ms)
+✔ B5：plans_and_blockers 传入 ## 标题正文时仍作为带日期列表项写入，不破坏分区边界 (36.92275ms)
+✔ P05：记忆模板由配置决定，路径和完整冻结正文只替换一次 (81.2495ms)
+✔ P06：模板缺少路径或冻结正文变量、为空或类型错误时校验失败 (0.513042ms)
+✔ P07：默认提示词与保存工具体现人类长期记忆判尺、主动必记、四分区与禁短期偏好规则 (73.999334ms)
+✔ P08：冻结记忆超出 maxFrozenChars 时截留最新部分，0 表示不限制 (195.380708ms)
+✔ B3：超限截断时优先保留前面分区刚保存的新偏好与所属标题，不被末尾旧计划挤掉 (0.287459ms)
+✔ packages/kongming-memory/test/reminder.test.ts (97.073291ms)
+✔ R01 / S01/S02/S04：系统只加载记忆上下文，任务收尾后同轮提醒并经保存工具追加条目 (93.343ms)
+✔ R02 / S05：每轮各提醒一次，普通 Agent 保持独立 (80.002333ms)
+✔ R03 / S06：max-tokens 事实保持整轮，下一正常轮恢复提醒 (57.380042ms)
+✔ R04 / S07：模型异常与用户取消均按实际结果结束并保持零提醒 (125.728833ms)
+✔ R05 / S11：提醒进入队列后重建服务，既有证据阻止同轮重复提醒 (65.13075ms)
+✔ R07：同轮已有军机阁旧提醒时，共享记忆不会重复注入 (55.96725ms)
+✔ R06：默认及空配置停用提醒，自定义配置只经 steer 送达 (188.268625ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1508.288416
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ file                | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ evals               |        |          |         | 
+ℹ  memory-prompt      |        |          |         | 
+ℹ   cases.ts          |  96.81 |    50.00 |  100.00 | 238-239 241-242 245-246 248-249
+ℹ   runner.ts         |  69.47 |    77.78 |   87.50 | 32-68 106-109 126-127 129-130 178-190
+ℹ   scorer.ts         |  94.53 |    85.00 |   95.00 | 78 96-97 110-111 115-116 118-119 127-128 137 227-228 243-245
+ℹ packages            |        |          |         | 
+ℹ  kongming-memory    |        |          |         | 
+ℹ   lib               |        |          |         | 
+ℹ    src              |        |          |         | 
+ℹ     agent.js        |  15.07 |   100.00 |    0.00 | 12-73
+ℹ     compaction.js   |   7.04 |   100.00 |    0.00 | 2-27 30-67 70-71
+ℹ     config.js       | 100.00 |   100.00 |  100.00 | 
+ℹ     files.js        |  10.17 |   100.00 |    0.00 | 10-23 25-76 78-80 83-86 89-95 98-121 124-194 197-205 208-209 211-236
+ℹ     index.js        |  68.42 |   100.00 |    0.00 | 12-13 16-19
+ℹ     kongming.js     |   4.55 |   100.00 |    0.00 | 3-44
+ℹ     prompt.js       |   6.35 |   100.00 |    0.00 | 2-21 23-33 36-78 81-87 90-126
+ℹ     sections.js     |  24.42 |   100.00 |    0.00 | 16-17 20-24 27-44 47-86
+ℹ     steer.js        |  12.50 |   100.00 |    0.00 | 4-22 25-34 36-45 48-64
+ℹ     tool.js         |   9.38 |   100.00 |    0.00 | 7-64
+ℹ   src               |        |          |         | 
+ℹ    agent.ts         | 100.00 |    82.76 |  100.00 | 
+ℹ    compaction.ts    | 100.00 |    96.77 |  100.00 | 
+ℹ    config.ts        | 100.00 |   100.00 |  100.00 | 
+ℹ    files.ts         |  94.40 |    87.50 |   81.82 | 190-193 209-211 226-229 261-264
+ℹ    index.ts         |  90.38 |   100.00 |   80.00 | 32-36
+ℹ    kongming.ts      |  75.00 |    80.00 |   33.33 | 19-25 28-33 43
+ℹ    prompt.ts        |  99.39 |    85.71 |   92.31 | 158
+ℹ    sections.ts      |  98.08 |    93.94 |  100.00 | 101-102
+ℹ    steer.ts         | 100.00 |    96.77 |  100.00 | 
+ℹ    tool.ts          | 100.00 |    91.67 |  100.00 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ all files           |  69.62 |    87.76 |   71.34 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
+✔ T02.1/T02.2: the standard prompt entry streams and carries the actual prior turn and persona (191.307541ms)
+✔ T02.3: whitespace is refused before admitting a model request or history (90.908083ms)
+✔ T02.4: model failure keeps the user input and next send continues the same identity (106.430458ms)
+✔ T01.1/T01.4: a plugin sidebar entry mounts a native session host and unwinds with its owner (50.985542ms)
+✔ T1: clean plugin composition uses the production loop, request history and read tool (139.053375ms)
+✔ 孔明控制入口要求登录、限定固定身份，空队列继续保持空闲 (598.743167ms)
+✔ 暂停输入保留原消息身份与请求去重，卸载后原控制器拒绝继续 (185.098583ms)
+✔ 普通委派命名：保存指定标题 (236.373625ms)
+✔ 普通委派命名：兼容省略标题 (139.167792ms)
+✔ 普通委派命名：忽略空白标题 (140.235625ms)
+✔ T5：记忆收尾仍在运行时原答已回流 (133.696417ms)
+✔ T1：空正文终态回传状态，省略工具调用前的过程话语 (130.132917ms)
+✔ T2：领取前移除时回传取消 (134.698042ms)
+✔ T3：编辑排队消息后继续回传结果 (129.976208ms)
+✔ T4：转入当前轮后继续回传结果 (126.598583ms)
+✔ T07.1: first use copies all original bytes and delivers literal frozen text in the actual system message (192.149083ms)
+✔ T07.2/T07.3: ordinary requests carry the same frozen content while original memory changes (107.223375ms)
+✔ T09.1/T05.3: an empty home initializes two empty files and plain chat leaves them intact (102.352584ms)
+✔ K01：孔明绑定独立记忆服务后，维护指令由同轮 steer 送达 (108.456875ms)
+✔ O01：真实 Loader 移除记忆插件后，孔明可准备会话、聊天并执行文件工具 (601.147125ms)
+✔ O02：任务执行中卸载记忆 Fiber，孔明实例和当前任务继续运行 (295.813333ms)
+✔ O03：孔明先启动，记忆反复启停后继续使用同一会话和已有冻结 (129.233667ms)
+✔ O04：孔明独立卸载重建后沿用固定身份和已有历史 (109.126792ms)
+✔ O05：记忆准备失败后移除能力，孔明保持原身份并继续聊天 (100.901833ms)
+✔ P01：自定义文案逐字装配，孔明身份和维护约定由配置决定 (187.931584ms)
+✔ P02：默认 schema 与显式空配置保持空文案，冻结正文仍完整注入 (96.739625ms)
+✔ P03：实际 YAML 提供默认人格与系统指令 (99.938708ms)
+✔ P04：同一 Agent 重新绑定配置后下一请求使用新原文 (121.493708ms)
+✔ T05.1/T07.2/T07.3: read → write → reply changes original memory and retains frozen bytes across tool requests (207.516166ms)
+✔ D05/D06: another ordinary agent keeps its own persona and receives its own user input (119.447292ms)
+✔ T01/T02/T03/T04/T05/T07: clean Loader composition completes the fixed assistant workflow and process restart (1202.222917ms)
+✔ R01：/kongming-reset 在空闲时原地重置上下文，保留 UI 历史、刷新冻结并校验异常入参 (223.732542ms)
+✔ R02：模型工具 kongming_reset_session 原地重置上下文，普通会话不可调用，并发与停用受保护 (141.251791ms)
+✔ R03：未 ensure 与已 ensure 空会话重置均刷新记忆且不写多余 replace 节点，无 commands 服务时安全挂载 (121.995375ms)
+✔ R04 Web：/kongming-reset 后 /api/kmh-kongming/session-id 与 ensure 仍保持同一会话且无需刷新 (602.928083ms)
+✔ R05：重置失败保留原状态，停用等待进行中的重置收敛 (99.814542ms)
+✔ R05b：后置重置遇到插件停用或失败时安全收敛 (197.055917ms)
+✔ R06：连续 /compact 压缩与 /kongming-reset 重置后，发给模型的内容严格只含最新系统提示词、checkpoint 与新输入 (119.411833ms)
+✔ 默认工作区支持首次打开并恢复已有项目绑定 (174.237667ms)
+✔ S19: native restoration receives Kongming persona and frozen memory before opening the plugin entry (185.4975ms)
+✔ T03.1/T03.2: one identity per home survives real host restart and keeps history (234.966542ms)
+✔ T03.3: a damaged binding is preserved and retry restores its original identity (121.562458ms)
+✔ T03.3: damaged persisted history preserves the binding and recovers after file repair (170.78625ms)
+✔ S17 Web: queued edits, duplicate receipt, stop and continue preserve one session (687.164208ms)
+✔ S18 Web: steer and supplement join the current turn and every request keeps frozen memory (607.863ms)
+✔ S13: plugin reload retains the live session's pending inputs (201.614375ms)
+✔ S14: concurrent plugin close calls all await pending preparation (90.558542ms)
+✔ S15: stop during tool execution aborts and joins the tool before accepting a later task (100.13ms)
+✔ S16: cancellation at the dispatch boundary skips a real file write (102.988666ms)
+✔ S01: stop before the first fragment settles and explicit continue handles the next input (98.689416ms)
+✔ S02: stop mid-stream commits the shown prefix once and later requests replay that prefix (97.13525ms)
+✔ S03: stop preserves queued inputs and continue drains them in FIFO order (102.798959ms)
+✔ S04: steer joins the running turn at its next step with one durable input (105.3615ms)
+✔ S05: edit, remove and promote queued items use the actual pending queue (103.614042ms)
+✔ S06: a supplement is included at the next real file-tool step (103.774958ms)
+✔ S07: replaying an accepted request identity does not enqueue or execute it twice (105.568792ms)
+✔ S08: concurrent ensure calls keep the running agent, model request and files unchanged (108.248125ms)
+✔ S09: partial model failure retains an attempt and the same session accepts a retry (104.585416ms)
+✔ S10: cancellation after a real memory write preserves original and frozen bytes through restart (160.499917ms)
+✔ S11: plugin shutdown joins a blocked generation and restores its interrupted history (147.703083ms)
+﹣ S12: shutting down with queued input preserves the accepted queue for explicit resume (0.067667ms) # 当前 DSH AgentFactory 退出会清空 inbox；完整停服的待执行队列恢复需要独立 KMH 生命周期覆盖
+ℹ tests 61
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 15461.335958
+ℹ start of coverage report
+ℹ ----------------------------------------------------------------------------------
+ℹ file                  | line % | branch % | funcs % | uncovered lines
+ℹ ----------------------------------------------------------------------------------
+ℹ packages              |        |          |         | 
+ℹ  kongming-memory      |        |          |         | 
+ℹ   lib                 |        |          |         | 
+ℹ    src                |        |          |         | 
+ℹ     agent.js          | 100.00 |    70.00 |   80.00 | 
+ℹ     compaction.js     |  88.73 |    81.82 |   88.89 | 40-47
+ℹ     config.js         | 100.00 |   100.00 |  100.00 | 
+ℹ     files.js          |  55.93 |    77.78 |   66.67 | 10-23 47-61 124-194 201-204
+ℹ     index.js          | 100.00 |   100.00 |  100.00 | 
+ℹ     kongming.js       | 100.00 |    82.35 |  100.00 | 
+ℹ     prompt.js         |  42.06 |    71.43 |   58.33 | 2-21 23-33 38-74 98-101 120
+ℹ     sections.js       |  24.42 |   100.00 |    0.00 | 16-17 20-24 27-44 47-86
+ℹ     steer.js          | 100.00 |    96.67 |  100.00 | 
+ℹ     tool.js           |  73.44 |   100.00 |   33.33 | 12-15 45-57
+ℹ  kongming             |        |          |         | 
+ℹ   src                 |        |          |         | 
+ℹ    config.ts          |  85.71 |   100.00 |  100.00 | 13-14
+ℹ    dispatch           |        |          |         | 
+ℹ     client            |        |          |         | 
+ℹ      projection.ts    |  99.07 |    70.83 |   80.00 | 36
+ℹ     content.ts        |  71.60 |    60.00 |   71.43 | 1-3 52-53 59-69 72-75 77-79
+ℹ     protocol.ts       | 100.00 |   100.00 |  100.00 | 
+ℹ     session-kit       |        |          |         | 
+ℹ      protocol.ts      | 100.00 |   100.00 |   66.67 | 
+ℹ      send.ts          |  86.79 |    71.43 |   80.00 | 59-60 95-106
+ℹ      watch.ts         |  98.43 |    71.43 |   75.00 | 20 150 182-183
+ℹ     submit.ts         |  70.00 |    53.85 |   80.00 | 1-6 34-41 46-49 51-56
+ℹ     tools.ts          |  87.10 |    80.00 |   77.78 | 1-4 50-65
+ℹ    index.ts           |  81.82 |    66.67 |  100.00 | 1-4 38-41
+ℹ    paths.ts           |  93.55 |    50.00 |  100.00 | 29-30
+ℹ    session            |        |          |         | 
+ℹ     binding-store.ts  |  98.00 |    89.47 |  100.00 | 66-67
+ℹ     control.ts        |  97.79 |    96.88 |  100.00 | 1-3
+ℹ     prompt.ts         |  93.94 |   100.00 |  100.00 | 1-2
+ℹ     protocol.ts       | 100.00 |   100.00 |  100.00 | 
+ℹ     reset.ts          |  96.23 |    92.00 |   92.86 | 1-4
+ℹ     runtime.ts        |  99.15 |    87.85 |   86.67 | 52 334 337
+ℹ     web.ts            |  86.73 |    92.31 |  100.00 | 1-4 87-95
+ℹ ----------------------------------------------------------------------------------
+ℹ all files             |  85.15 |    82.11 |   81.82 | 
+ℹ ----------------------------------------------------------------------------------
+ℹ end of coverage report
+

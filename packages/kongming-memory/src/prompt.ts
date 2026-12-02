@@ -7,20 +7,94 @@ import type {
 import type { KongmingMemoryV1, MemoryFiles } from "./types.ts";
 import type { Config } from "./config.ts";
 
-/** 冻结记忆超出字符上限时仅保留最新末尾并附文件索引提示；0 表示不限制。 */
+interface FrozenSectionBlock {
+  readonly heading: string;
+  readonly entries: string[];
+}
+
+/** 解析冻结文本中的 `## ` 分区与条目；无分区标题时返回 undefined。 */
+function parseFrozenSections(
+  frozen: string,
+): FrozenSectionBlock[] | undefined {
+  const lines = frozen.replace(/\r\n/g, "\n").split("\n");
+  const blocks: FrozenSectionBlock[] = [];
+  let current: FrozenSectionBlock | undefined;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^##\s+/.test(trimmed)) {
+      current = { heading: trimmed, entries: [] };
+      blocks.push(current);
+      continue;
+    }
+    if (trimmed.length === 0) continue;
+    if (current === undefined) return undefined;
+    current.entries.push(line);
+  }
+  const hasAnyEntry = blocks.some((b) => b.entries.length > 0);
+  return blocks.length > 0 && hasAnyEntry ? blocks : undefined;
+}
+
+/** 渲染当前已选中的分区集合，保留原分区顺序与各分区内条目先后顺序。 */
+function renderSelectedSections(
+  blocks: readonly FrozenSectionBlock[],
+  selectedByBlock: readonly string[][],
+): string {
+  const parts: string[] = [];
+  for (let i = 0; i < blocks.length; i += 1) {
+    const entries = selectedByBlock[i];
+    const block = blocks[i];
+    if (block === undefined || entries === undefined || entries.length === 0)
+      continue;
+    parts.push(`${block.heading}\n${entries.join("\n")}`);
+  }
+  return parts.join("\n\n");
+}
+
+/** 冻结记忆超出字符上限时优先从各分区末尾轮转保留最新条目并附文件索引提示；0 表示不限制。 */
 export function formatFrozenMemory(
   frozen: string,
   maxFrozenChars: number,
   files: MemoryFiles,
 ): string {
   if (maxFrozenChars === 0 || frozen.length <= maxFrozenChars) return frozen;
+  const notice = `[已截断：冻结记忆共 ${frozen.length} 字，超出上限 ${maxFrozenChars} 字，仅注入最新部分；完整历史见 ${files.original} / ${files.frozen}，回查早期记录请按需 read/grep]`;
+  const blocks = parseFrozenSections(frozen);
+  if (blocks !== undefined) {
+    const selectedByBlock: string[][] = blocks.map(() => []);
+    const cursors = blocks.map((b) => b.entries.length - 1);
+    let anySelected = false;
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (let i = 0; i < blocks.length; i += 1) {
+        const idx = cursors[i] ?? -1;
+        if (idx < 0) continue;
+        const block = blocks[i];
+        const entry = block?.entries[idx];
+        const target = selectedByBlock[i];
+        if (entry === undefined || target === undefined) continue;
+        cursors[i] = idx - 1;
+        target.unshift(entry);
+        const candidate = renderSelectedSections(blocks, selectedByBlock);
+        if (candidate.length <= maxFrozenChars) {
+          anySelected = true;
+          progress = true;
+        } else {
+          target.shift();
+        }
+      }
+    }
+    if (anySelected) {
+      return `${notice}\n${renderSelectedSections(blocks, selectedByBlock)}`;
+    }
+  }
   const tail = frozen.slice(-maxFrozenChars);
   const firstNewline = tail.indexOf("\n");
   const aligned =
     firstNewline !== -1 && firstNewline < tail.length - 1
       ? tail.slice(firstNewline + 1)
       : tail;
-  return `[已截断：冻结记忆共 ${frozen.length} 字，超出上限 ${maxFrozenChars} 字，仅注入最新部分；完整历史见 ${files.original} / ${files.frozen}，回查早期记录请按需 read/grep]\n${aligned}`;
+  return `${notice}\n${aligned}`;
 }
 
 /** 为指定 Agent 注册组装贡献；返回同步移除函数，读取错误交给实际请求反馈。 */

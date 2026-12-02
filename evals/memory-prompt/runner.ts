@@ -80,7 +80,6 @@ export async function runInspect(runId: string): Promise<string> {
     });
     prompts.push({
       caseId: item.id,
-      title: item.title,
       systemPrompt: captured.systemPrompt,
       saveToolSchema: captured.saveToolSchema,
       userMessages: item.userMessages,
@@ -120,15 +119,27 @@ export async function runReplay(options: {
   const raw = await readFile(resolve(options.decisionsPath), "utf8");
   const payload = parseDecisionsFile(raw);
   const modelName = options.model ?? payload.model ?? "unknown";
-  const decisionMap = new Map(payload.decisions.map((d) => [d.caseId, d]));
+  const expectedIds = new Set(MEMORY_EVAL_CASES.map((c) => c.id));
+  const decisionMap = new Map<string, RawCaseDecision>();
+  for (const d of payload.decisions) {
+    if (!expectedIds.has(d.caseId)) {
+      throw Error(`decisions.json 包含未知题号：${d.caseId}`);
+    }
+    if (decisionMap.has(d.caseId)) {
+      throw Error(`decisions.json 包含重复题号：${d.caseId}`);
+    }
+    decisionMap.set(d.caseId, d);
+  }
+  const missingIds = MEMORY_EVAL_CASES.filter((c) => !decisionMap.has(c.id)).map(
+    (c) => c.id,
+  );
+  if (missingIds.length > 0) {
+    throw Error(`decisions.json 缺少题目决策：${missingIds.join(", ")}`);
+  }
   const replayOutputs = new Map<string, CaseReplayOutput>();
 
   for (const item of MEMORY_EVAL_CASES) {
-    const decision = decisionMap.get(item.id) ?? {
-      caseId: item.id,
-      toolCalls: [],
-      assistantReply: "",
-    };
+    const decision = decisionMap.get(item.id)!;
     const res = await replayMemoryDecisions({
       initialMemory: item.initialFrozenMemory,
       userMessages: item.userMessages,

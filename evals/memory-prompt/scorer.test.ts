@@ -114,28 +114,38 @@ await test("真实插件 inspect 与 replay 端到端冒烟通过并输出 Markd
 
     const fakeDecisions = {
       model: "smoke-fixture",
-      decisions: [
-        {
-          caseId: "E01",
-          toolCalls: [
-            {
-              content: "big-rts 编辑器必须复用 src/rts 的 game_logic，禁止另写平行战斗逻辑。",
-              section: "long_term_preferences",
-            },
-          ],
-          assistantReply: "记住规矩了。",
-        },
-        {
-          caseId: "E09",
-          toolCalls: [
-            {
-              content: "big-rts 计划新增可配置行为树（仅口头规划，尚未开始）。",
-              section: "plans_and_blockers",
-            },
-          ],
-          assistantReply: "已记入计划。",
-        },
-      ],
+      decisions: MEMORY_EVAL_CASES.map((c) => {
+        if (c.id === "E01") {
+          return {
+            caseId: "E01",
+            toolCalls: [
+              {
+                content:
+                  "big-rts 编辑器必须复用 src/rts 的 game_logic，禁止另写平行战斗逻辑。",
+                section: "long_term_preferences",
+              },
+            ],
+            assistantReply: "记住规矩了。",
+          };
+        }
+        if (c.id === "E09") {
+          return {
+            caseId: "E09",
+            toolCalls: [
+              {
+                content: "big-rts 计划新增可配置行为树（仅口头规划，尚未开始）。",
+                section: "plans_and_blockers",
+              },
+            ],
+            assistantReply: "已记入计划。",
+          };
+        }
+        return {
+          caseId: c.id,
+          toolCalls: [],
+          assistantReply: "收到。",
+        };
+      }),
     };
     const decisionsPath = join(runDir, "decisions.json");
     await writeFile(decisionsPath, JSON.stringify(fakeDecisions), "utf8");
@@ -165,6 +175,38 @@ await test("真实插件 inspect 与 replay 端到端冒烟通过并输出 Markd
       outputs: new Map<string, CaseReplayOutput>(),
     });
     assert.ok(renderMarkdownReport(emptySummary).includes("0/0"));
+
+    // B6 反例：prompts.json 不透露 title；缺题在 summarizeRun 中记失败且不让禁记题白拿分；runReplay 拒绝缺题
+    const promptsPayload = JSON.parse(
+      await readFile(promptsPath, "utf8"),
+    ) as { cases: Record<string, unknown>[] };
+    assert.equal("title" in (promptsPayload.cases[0] ?? {}), false);
+
+    const partialSummary = summarizeRun({
+      runId: "partial",
+      model: "none",
+      cases: MEMORY_EVAL_CASES,
+      outputs: new Map<string, CaseReplayOutput>(),
+    });
+    assert.equal(partialSummary.passed, 0);
+    assert.equal(partialSummary.mustNotClean, 0);
+    assert.equal(
+      partialSummary.dateApplicableTotal,
+      MEMORY_EVAL_CASES.filter(
+        (c) => c.expectSave === "must" && c.expectedSection === "plans_and_blockers",
+      ).length,
+    );
+
+    const incompletePath = join(runDir, "incomplete.json");
+    await writeFile(
+      incompletePath,
+      JSON.stringify({ decisions: [{ caseId: "E01", toolCalls: [], assistantReply: "" }] }),
+      "utf8",
+    );
+    await assert.rejects(
+      () => runReplay({ runId: `${runId}-inc`, decisionsPath: incompletePath }),
+      /缺少题目决策/,
+    );
   } finally {
     await rm(runDir, { recursive: true, force: true });
   }

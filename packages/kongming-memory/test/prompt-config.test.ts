@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createUserMessage, type StreamChunk } from "@deepseek-ai/dsh-llm";
 import * as Plugin from "../src/index.ts";
+import { formatFrozenMemory } from "../src/prompt.ts";
 import { createMockHost } from "./fixtures/mock-host.ts";
 
 await test("P05：记忆模板由配置决定，路径和完整冻结正文只替换一次", async () => {
@@ -267,4 +268,26 @@ await test("P08：冻结记忆超出 maxFrozenChars 时截留最新部分，0 �
       await rm(root, { recursive: true, force: true });
     }
   }
+});
+
+await test("B3：超限截断时优先保留前面分区刚保存的新偏好与所属标题，不被末尾旧计划挤掉", () => {
+  const files = {
+    original: "/tmp/b3/MEMORY.md",
+    frozen: "/tmp/b3/MEMORY.frozen.md",
+  };
+  const frozen = [
+    "## 长期偏好与约束",
+    "- 早期规则一二三四五六七八九十",
+    "- 刚记住的新偏好",
+    "",
+    "## 计划与阻塞",
+    "- [2026-11-01] 很早以前的计划记录一二三四五六七八九十",
+    "- [2026-11-02] 另一个旧计划记录",
+    "",
+  ].join("\n");
+  const rendered = formatFrozenMemory(frozen, 65, files);
+  assert.ok(rendered.includes("[已截断：冻结记忆共"));
+  assert.ok(rendered.includes("## 长期偏好与约束"));
+  assert.ok(rendered.includes("- 刚记住的新偏好"));
+  assert.equal(rendered.includes("早期规则一二三四五六七八九十"), false);
 });

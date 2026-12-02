@@ -1,7 +1,15 @@
 /** 保存工具经真实 Agent 循环追加条目；空白拒绝、串行落盘与孔明专属范围均保留真实实现。 */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdtemp,
+  mkdir,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -10,6 +18,10 @@ import {
   type StreamChunk,
 } from "@deepseek-ai/dsh-llm";
 import { SessionId } from "@deepseek-ai/dsh-session";
+import {
+  createAgentMemoryService,
+  localIsoDate,
+} from "../src/agent.ts";
 import {
   createMockHost,
   type MemoryMockHost,
@@ -301,4 +313,134 @@ await test("T05 / markdown_sections_and_auto_date：按四分区只增不减插�
       assert.equal(saved.includes("## 短期偏好"), false);
     },
   );
+});
+
+await test("B1：两个独立记忆服务并发写入同一 MEMORY.md，两笔成功且均保留落盘", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "kmh-mem-b1-"));
+  const files = {
+    original: join(dir, "MEMORY.md"),
+    frozen: join(dir, "MEMORY.frozen.md"),
+  };
+  const serviceA = createAgentMemoryService(files);
+  const serviceB = createAgentMemoryService(files);
+  try {
+    await serviceA.initialize();
+    for (let i = 0; i < 5; i += 1) {
+      await Promise.all([
+        serviceA.appendOriginal(
+          `偏好记录-${i}`,
+          undefined,
+          "long_term_preferences",
+        ),
+        serviceB.appendOriginal(`项目记录-${i}`, undefined, "active_projects"),
+      ]);
+    }
+    const content = await readFile(files.original, "utf8");
+    for (let i = 0; i < 5; i += 1) {
+      assert.ok(content.includes(`偏好记录-${i}`));
+      assert.ok(content.includes(`项目记录-${i}`));
+    }
+
+    // 覆盖独占锁等待重试、陈旧锁自动清理与信号取消分支
+    const lockPath = join(dir, ".memory.lock");
+    await writeFile(lockPath, "");
+    setTimeout(() => {
+      void rm(lockPath, { force: true });
+    }, 25);
+    await serviceA.appendOriginal(
+      "锁释放后写入",
+      undefined,
+      "long_term_preferences",
+    );
+    assert.ok((await readFile(files.original, "utf8")).includes("锁释放后写入"));
+
+    await writeFile(lockPath, "");
+    const staleDate = new Date(Date.now() - 60_000);
+    await utimes(lockPath, staleDate, staleDate);
+    await serviceA.appendOriginal(
+      "陈旧锁清理后写入",
+      undefined,
+      "long_term_preferences",
+    );
+    assert.ok(
+      (await readFile(files.original, "utf8")).includes("陈旧锁清理后写入"),
+    );
+
+    await writeFile(lockPath, "");
+    const ac = new AbortController();
+    setTimeout(() => ac.abort(Error("手动取消锁等待")), 15);
+    await assert.rejects(
+      () =>
+        serviceA.appendOriginal(
+          "取消写入",
+          ac.signal,
+          "long_term_preferences",
+        ),
+      /手动取消锁等待/,
+    );
+    await rm(lockPath, { force: true });
+
+    // 覆盖无分区 appendOriginal 读取失败与追加失败分支
+    const missingFiles = {
+      original: join(dir, "missing", "MEMORY.md"),
+      frozen: join(dir, "missing", "MEMORY.frozen.md"),
+    };
+    const missingSvc = createAgentMemoryService(missingFiles);
+    try {
+      await assert.rejects(
+        () => missingSvc.appendOriginal("未初始化条目"),
+        /原始记忆读取失败/,
+      );
+    } finally {
+      await missingSvc.close();
+    }
+
+    const roDir = await mkdtemp(join(tmpdir(), "kmh-mem-ro-"));
+    const roFiles = {
+      original: join(roDir, "MEMORY.md"),
+      frozen: join(roDir, "MEMORY.frozen.md"),
+    };
+    const roSvc = createAgentMemoryService(roFiles);
+    try {
+      await roSvc.initialize();
+      await chmod(roFiles.original, 0o400);
+      await assert.rejects(
+        () => roSvc.appendOriginal("只读文件写入"),
+        /原始记忆追加失败/,
+      );
+    } finally {
+      await chmod(roFiles.original, 0o600).catch(() => undefined);
+      await roSvc.close();
+      await rm(roDir, { recursive: true, force: true });
+    }
+  } finally {
+    await serviceA.close();
+    await serviceB.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+await test("B5：plans_and_blockers 传入 ## 标题正文时仍作为带日期列表项写入，不破坏分区边界", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "kmh-mem-b5-"));
+  const files = {
+    original: join(dir, "MEMORY.md"),
+    frozen: join(dir, "MEMORY.frozen.md"),
+  };
+  const service = createAgentMemoryService(files);
+  try {
+    await service.initialize();
+    await service.appendOriginal("## 本周安排", undefined, "plans_and_blockers");
+    await service.appendOriginal("等待部署", undefined, "plans_and_blockers");
+    const content = await readFile(files.original, "utf8");
+    const today = localIsoDate();
+    assert.equal(content.includes("\n## 本周安排\n"), false);
+    assert.ok(
+      content.includes(
+        `## 计划与阻塞\n- [${today}] 本周安排\n- [${today}] 等待部署\n`,
+      ),
+    );
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
 });

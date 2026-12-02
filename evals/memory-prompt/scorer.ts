@@ -38,6 +38,7 @@ export interface EvalSummary {
   readonly mustNotClean: number;
   readonly mustNotCleanRate: number;
   readonly sectionAligned: number;
+  readonly dateApplicableTotal: number;
   readonly dateAligned: number;
   readonly conciseAligned: number;
   readonly results: readonly ScoredCase[];
@@ -204,17 +205,32 @@ export function summarizeRun(options: {
   let mustNotTotal = 0;
   let mustNotClean = 0;
   let sectionAligned = 0;
+  let dateApplicableTotal = 0;
   let dateAligned = 0;
   let conciseAligned = 0;
 
   for (const item of options.cases) {
-    const out = options.outputs.get(item.id) ?? {
-      caseId: item.id,
-      toolCalls: [],
-      toolErrorCount: 0,
-      finalMemoryMd: item.initialFrozenMemory,
-      assistantReply: "",
-    };
+    const out = options.outputs.get(item.id);
+    if (out === undefined) {
+      results.push({
+        caseId: item.id,
+        title: item.title,
+        expectSave: item.expectSave,
+        passed: false,
+        reasons: ["缺少模型决策输出（未执行）"],
+        chosenSections: [],
+        savedLines: [],
+      });
+      if (item.expectSave === "must") {
+        mustTotal += 1;
+        if (item.expectedSection === "plans_and_blockers") {
+          dateApplicableTotal += 1;
+        }
+      } else {
+        mustNotTotal += 1;
+      }
+      continue;
+    }
     const scored = scoreCase(item, out);
     results.push(scored);
 
@@ -223,7 +239,10 @@ export function summarizeRun(options: {
       if (scored.savedLines.length > 0) mustRecalled += 1;
       if (!scored.reasons.some((r) => r.includes("分区") || r.includes("section")))
         sectionAligned += 1;
-      if (!scored.reasons.some((r) => r.includes("日期"))) dateAligned += 1;
+      if (item.expectedSection === "plans_and_blockers") {
+        dateApplicableTotal += 1;
+        if (!scored.reasons.some((r) => r.includes("日期"))) dateAligned += 1;
+      }
       if (!scored.reasons.some((r) => r.includes("过长") || r.includes("跨了")))
         conciseAligned += 1;
     } else {
@@ -249,6 +268,7 @@ export function summarizeRun(options: {
     mustNotCleanRate:
       mustNotTotal === 0 ? 1 : Number((mustNotClean / mustNotTotal).toFixed(4)),
     sectionAligned,
+    dateApplicableTotal,
     dateAligned,
     conciseAligned,
     results,
@@ -264,7 +284,7 @@ export function renderMarkdownReport(summary: EvalSummary): string {
     `- 总通过率：**${summary.passed}/${summary.total}**（${(summary.passRate * 100).toFixed(1)}%）`,
     `- 必记召回率：**${summary.mustRecalled}/${summary.mustTotal}**（${(summary.mustRecallRate * 100).toFixed(1)}%）`,
     `- 禁记克制率：**${summary.mustNotClean}/${summary.mustNotTotal}**（${(summary.mustNotCleanRate * 100).toFixed(1)}%）`,
-    `- 必记分项对齐：分区 ${summary.sectionAligned}/${summary.mustTotal} · 日期 ${summary.dateAligned}/${summary.mustTotal} · 简洁度 ${summary.conciseAligned}/${summary.mustTotal}`,
+    `- 必记分项对齐：分区 ${summary.sectionAligned}/${summary.mustTotal} · 日期 ${summary.dateAligned}/${summary.dateApplicableTotal} · 简洁度 ${summary.conciseAligned}/${summary.mustTotal}`,
     "",
     "| 编号 | 场景 | 期望 | 分区 | 实际落盘条目 | 结果 | 原因 |",
     "|---|---|---|---|---|---|---|",

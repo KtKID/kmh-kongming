@@ -35,16 +35,17 @@ export function formatSectionEntry(
   section: MemorySection,
   today = localIsoDate(),
 ): string {
-  const trimmed = content.trim();
-  if (trimmed.length === 0) throw Error("记忆条目不能为空");
-  if (/^#+\s/.test(trimmed)) return trimmed;
+  const singleLine = content.replace(/\r?\n+/g, " ").trim();
+  if (singleLine.length === 0) throw Error("记忆条目不能为空");
   const spec = MEMORY_SECTIONS[section];
-  const bareBullet = trimmed === "-" || trimmed === "*";
-  const hasBullet = /^[-*] /.test(trimmed);
-  const bullet = hasBullet ? trimmed.slice(0, 2) : "- ";
-  const body = bareBullet
+  const bareBullet = singleLine === "-" || singleLine === "*";
+  const hasBullet = /^[-*] /.test(singleLine);
+  const bullet = hasBullet ? singleLine.slice(0, 2) : "- ";
+  const rawBody = bareBullet
     ? ""
-    : (hasBullet ? trimmed.slice(2) : trimmed).trim();
+    : (hasBullet ? singleLine.slice(2) : singleLine).trim();
+  // 分区写入禁止直接作为 Markdown 标题落盘，剥离前导 # 以保持分区结构与补日期逻辑完整。
+  const body = rawBody.replace(/^#+\s*/, "").trim();
   if (body.length === 0) throw Error("记忆条目不能为空");
   const hasDate = /\b\d{4}-\d{2}-\d{2}\b/.test(body);
   const datedBody = spec.requireDate && !hasDate ? `[${today}] ${body}` : body;
