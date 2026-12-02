@@ -24,6 +24,7 @@ export class KongmingRuntime {
   private readonly store: BindingStore;
   private pending: Promise<EnsureResult> | undefined;
   private rotating: Promise<EnsureResult> | undefined;
+  private switching: Promise<EnsureResult> | undefined;
   private pendingToolReset: Promise<EnsureResult> | undefined;
   private identityQueue: Promise<void> = Promise.resolve();
   private restoring: Promise<void> | undefined;
@@ -175,6 +176,22 @@ export class KongmingRuntime {
     return operation;
   }
 
+  /** 创建并换绑一个全新孔明会话（独立 sessionId 与归零 token 账单），并发请求合并为一次。 */
+  newSession(signal?: AbortSignal): Promise<EnsureResult> {
+    if (this.closed) return Promise.reject(Error("孔明插件已停用"));
+    if (this.switching !== undefined) return this.switching;
+    const operation = this.enqueueIdentity(() => this.newSessionOnce(signal));
+    this.switching = operation;
+    operation
+      .finally(() => {
+        if (this.switching === operation) this.switching = undefined;
+      })
+      .catch(() => {
+        /* 失败由当前调用者接收，后续重试可重新发起新建。 */
+      });
+    return operation;
+  }
+
   /** 在当前回合结束后自动触发一次原地上下文重置（供模型工具 kongming_reset_session 使用）。 */
   scheduleResetAfterTurn(agent: Agent): void {
     if (this.closed || this.pendingToolReset !== undefined) return;
@@ -282,6 +299,45 @@ export class KongmingRuntime {
     return ensured;
   }
 
+  /** 创建新会话、原子提交新身份并释放旧会话绑定，同时保留旧会话历史。 */
+  private async newSessionOnce(signal?: AbortSignal): Promise<EnsureResult> {
+    if (this.closed) throw Error("孔明插件已停用");
+    signal?.throwIfAborted();
+    const current = await this.ensureOnce();
+    signal?.throwIfAborted();
+    const prevPreset = this.binding?.agentPreset;
+    const prevAgent = this.agent;
+    const nextId = SessionId(randomUUID());
+    const created = await this.ctx.sessionController.create({
+      sessionId: nextId,
+      cwd: current.cwd,
+      ...(prevPreset === undefined ? {} : { agentPreset: prevPreset }),
+    });
+    const nextPreset = created.agentPreset ?? prevPreset;
+    const nextBinding: Binding = {
+      version: 1,
+      phase: "ready",
+      sessionId: nextId,
+      cwd: current.cwd,
+      ...(nextPreset === undefined ? {} : { agentPreset: nextPreset }),
+    };
+    await this.store.commit(nextBinding);
+    this.binding = nextBinding;
+    if (prevAgent !== undefined) {
+      await this.releaseAgent(prevAgent);
+    }
+    const result = await this.ctx.sessionController.resolveAgent(nextId);
+    if ("error" in result)
+      throw Error(`孔明新会话创建失败：${result.error.message}`);
+    this.agent = result.agent;
+    this.bindAgent(result.agent);
+    if (!(await this.ctx.sessions.flush(result.agent.session)))
+      throw Error("孔明新会话保存失败，请重试");
+    const workspace = await this.ctx.workspaceRegistry.create(nextBinding.cwd);
+    await workspace.attachSession(nextId);
+    return { sessionId: nextId, cwd: nextBinding.cwd };
+  }
+
   /** 为当前 Agent 接上控制器、提示词、委派和重置工具，再通知可选扩展。 */
   private bindAgent(agent: Agent): void {
     this.agent = agent;
@@ -338,6 +394,9 @@ export class KongmingRuntime {
     });
     await this.rotating?.catch(() => {
       /* 重置失败已返回调用者，卸载继续收敛现有工作。 */
+    });
+    await this.switching?.catch(() => {
+      /* 新建会话失败已返回调用者，卸载继续收敛现有工作。 */
     });
     await this.pendingToolReset?.catch(() => undefined);
     if (this.agent !== undefined) {

@@ -9,7 +9,7 @@ import type {} from "@deepseek-ai/dsh-client-ui-workspace/client";
 import type {} from "@deepseek-ai/dsh-client-ui-sidebar/client";
 import { IconSparkleRegular } from "@deepseek-ai/dsh-client-ui-primitives";
 import type { PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots";
-import { EnsureResultSchema, FailureSchema } from "../protocol.ts";
+import { EnsureResultSchema, FailureSchema, FixedSessionSchema } from "../protocol.ts";
 import { KongmingPanel } from "./KongmingPanel.tsx";
 import { mountSidebarVisibility } from "./sidebar-visibility.ts";
 
@@ -43,6 +43,67 @@ export function mountSessionEntry(ctx: Context): void {
     signal.throwIfAborted();
     ctx.uiWorkspace.openSession(sessionId);
   };
+  // 当宿主通过 /kongming-new 换绑到新会话时，sessions.list 会收到新条目；自动同步侧栏隐藏并跳转对话界面。
+  ctx.effect(() => {
+    const list = ctx.sessions.list;
+    if (list === undefined) return () => {};
+    let knownIds = new Set(Object.keys(list.getSnapshot().byId));
+    let syncing = false;
+    let pendingCheck = false;
+    const controller = new AbortController();
+    const checkSwitch = async (): Promise<void> => {
+      if (syncing) {
+        pendingCheck = true;
+        return;
+      }
+      syncing = true;
+      try {
+        do {
+          pendingCheck = false;
+          const response = await fetch("/api/kmh-kongming/session-id", {
+            signal: controller.signal,
+          });
+          if (!response.ok) continue;
+          const { sessionId } = FixedSessionSchema.parse(await response.json());
+          controller.signal.throwIfAborted();
+          if (sessionId === null) continue;
+          const nextId = brandString<SessionId>(sessionId);
+          if (
+            sidebarVisibility.sessionId !== undefined &&
+            nextId !== sidebarVisibility.sessionId
+          ) {
+            sidebarVisibility.hide(nextId);
+            await ctx.sessions.refresh();
+            controller.signal.throwIfAborted();
+            ctx.uiWorkspace.openSession(nextId);
+          }
+        } while (pendingCheck);
+      } catch (error: unknown) {
+        if (!controller.signal.aborted)
+          ctx.logger.warn(`检查孔明新会话切换失败：${String(error)}`);
+      } finally {
+        syncing = false;
+      }
+    };
+    const unsubscribe = list.subscribe(() => {
+      const currentIds = Object.keys(list.getSnapshot().byId);
+      let hasNew = false;
+      for (const id of currentIds) {
+        if (!knownIds.has(id)) {
+          hasNew = true;
+          break;
+        }
+      }
+      knownIds = new Set(currentIds);
+      if (hasNew && sidebarVisibility.sessionId !== undefined) {
+        void checkSwitch();
+      }
+    });
+    return () => {
+      controller.abort();
+      unsubscribe();
+    };
+  }, "kmh-kongming: auto switch on new session");
   /** 让空白页和已有历史都清楚标出当前打开的是孔明。 */
   function SessionLabel({ isKongming }: { isKongming: boolean }) {
     return isKongming

@@ -133,3 +133,99 @@ await test("T01.1/T01.4: a plugin sidebar entry mounts a native session host and
     for (const cleanup of cleanups.reverse()) await cleanup();
   }
 });
+
+await test("客户端监听到 /kongming-new 换绑新会话后，自动刷新列表、隐藏侧栏行并跳转界面", async () => {
+  let module: z.infer<typeof ModuleSchema> | undefined;
+  const cleanups: Cleanup[] = [];
+  let currentSessionId = randomUUID();
+  const nextSessionId = randomUUID();
+  const opened: string[] = [];
+  let refreshed = 0;
+  const listeners = new Set<() => void>();
+  let snapshot: { byId: Record<string, unknown> } = {
+    byId: { [currentSessionId]: {} },
+  };
+  const style = { textContent: "", remove: () => {} };
+  const sandbox = {
+    AbortController,
+    fetch: (path: string) =>
+      Promise.resolve(
+        Response.json(
+          path === "/api/kmh-kongming/session-id"
+            ? { sessionId: currentSessionId }
+            : { sessionId: currentSessionId, cwd: "/proj" },
+        ),
+      ),
+    document: {
+      createElement: () => style,
+      head: { appendChild: () => {} },
+    },
+    window: {
+      __ModuleLoader__: {
+        load: (item: {
+          factory: (require: (name: string) => unknown) => unknown;
+        }) => {
+          module = ModuleSchema.parse(
+            item.factory((name) =>
+              name === "@deepseek-ai/dsh-client-ui-primitives"
+                ? {
+                    Button: () => null,
+                    IconLoadingOutlineRegular: () => null,
+                    IconSparkleRegular: () => null,
+                  }
+                : require(name),
+            ),
+          );
+        },
+      },
+    },
+  };
+  try {
+    vm.runInNewContext(
+      await readFile(new URL("../lib/client.js", import.meta.url), "utf8"),
+      sandbox,
+    );
+    const ctx = {
+      effect: (effect: () => Cleanup) => {
+        cleanups.push(effect());
+      },
+      logger: { warn: () => {} },
+      locale: { register: () => () => {}, bind: () => (key: string) => key },
+      slots: {
+        register: () => () => {},
+        inject: (_slot: string, callback: () => Cleanup) => {
+          cleanups.push(callback());
+        },
+      },
+      sessions: {
+        refresh: async () => {
+          refreshed += 1;
+        },
+        list: {
+          getSnapshot: () => snapshot,
+          subscribe: (fn: () => void) => {
+            listeners.add(fn);
+            return () => listeners.delete(fn);
+          },
+        },
+      },
+      uiWorkspace: { openSession: (id: string) => opened.push(id) },
+    };
+    assert.ok(module);
+    module.apply(ctx);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.deepEqual(opened, []);
+
+    // 模拟宿主 /kongming-new 换绑到 nextSessionId，且 sessions.list 收到新条目
+    currentSessionId = nextSessionId;
+    snapshot = { byId: { ...snapshot.byId, [nextSessionId]: {} } };
+    for (const fn of listeners) fn();
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+    assert.equal(refreshed, 1);
+    assert.deepEqual(opened, [nextSessionId]);
+    assert.ok(style.textContent.includes(`data-row-key="session:${nextSessionId}"`));
+  } finally {
+    for (const cleanup of cleanups.reverse()) await cleanup();
+  }
+});

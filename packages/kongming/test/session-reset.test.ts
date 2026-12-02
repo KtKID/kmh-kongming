@@ -611,3 +611,116 @@ await test("R06：连续 /compact 压缩与 /kongming-reset 重置后，发给�
     await rm(root, { recursive: true, force: true });
   }
 });
+
+await test("R07：/kongming-new 新建并换绑全新会话，旧会话保留、新会话接管孔明能力且 state.json 同步更新", async () => {
+  const root = await mkdtemp(join(tmpdir(), "kmh-new-session-"));
+  const paths = { home: join(root, "home"), projectDir: join(root, "proj") };
+  let host;
+  try {
+    await mkdir(paths.projectDir, { recursive: true });
+    await mkdir(join(paths.home, ".kongming"), { recursive: true });
+    await writeFile(join(paths.home, ".kongming/MEMORY.md"), "新会话记忆\n");
+    const blocked = controlledResponse(textResponse("运行中回复"));
+    host = await createHost({
+      ...paths,
+      script: [
+        textResponse("旧会话回复"),
+        blocked.stream,
+        textResponse("全新会话回复"),
+      ],
+    });
+    const runtime = new KongmingRuntime(host.ctx, defaultConfig(), paths);
+    const first = await runtime.ensure();
+    const s1 = getAgent(host.ctx, SessionId(first.sessionId));
+
+    s1.followup(
+      createUserMessage({
+        content: [{ type: "text", text: "旧会话消息" }],
+        source: { kind: "user" },
+      }),
+    );
+    await s1.whenIdle();
+
+    // 异常：多余参数、普通会话、忙碌状态均拒绝
+    const argErr = await host.ctx.commands.execute(
+      s1,
+      "/kongming-new extra",
+      [],
+      new AbortController().signal,
+    );
+    assert.equal(argErr?.result.kind, "error");
+
+    const ordinary = await host.driver.create(
+      SessionId("ordinary-session-new-1"),
+      { provider: "mock", model: "mock" },
+      { cwd: paths.projectDir },
+    );
+    const foreignErr = await host.ctx.commands.execute(
+      ordinary,
+      "/kongming-new",
+      [],
+      new AbortController().signal,
+    );
+    assert.equal(foreignErr?.result.kind, "error");
+
+    s1.followup(
+      createUserMessage({
+        content: [{ type: "text", text: "忙碌消息" }],
+        source: { kind: "user" },
+      }),
+    );
+    await blocked.entered;
+    const busyErr = await host.ctx.commands.execute(
+      s1,
+      "/kongming-new",
+      [],
+      new AbortController().signal,
+    );
+    assert.equal(busyErr?.result.kind, "error");
+    blocked.release();
+    await s1.whenIdle();
+
+    // 空闲时执行 /kongming-new：生成新 sessionId 并更新 state.json
+    const res = await host.ctx.commands.execute(
+      s1,
+      "/kongming-new",
+      [],
+      new AbortController().signal,
+    );
+    assert.equal(res?.result.kind, "success");
+    const nextId = runtime.fixedSessionId;
+    assert.ok(nextId !== null && nextId !== first.sessionId);
+
+    const stateRaw = JSON.parse(
+      await readFile(join(paths.home, ".kongming/state.json"), "utf8"),
+    ) as { sessionId: string; phase: string };
+    assert.equal(stateRaw.sessionId, nextId);
+    assert.equal(stateRaw.phase, "ready");
+
+    // 新会话接管孔明人格与记忆，不含旧会话消息
+    const s2 = getAgent(host.ctx, SessionId(nextId));
+    s2.followup(
+      createUserMessage({
+        content: [{ type: "text", text: "新会话第一句" }],
+        source: { kind: "user" },
+      }),
+    );
+    await s2.whenIdle();
+
+    const req = requestAt(host.adapter, host.adapter.requests.length - 1);
+    const sysText = req.messages
+      .filter((m) => m.role === "system")
+      .map(messageText)
+      .join("\n");
+    const nonSysText = req.messages
+      .filter((m) => m.role !== "system")
+      .map(messageText)
+      .join("\n");
+    assert.ok(sysText.includes("新会话记忆\n"));
+    assert.ok(nonSysText.includes("新会话第一句"));
+    assert.equal(nonSysText.includes("旧会话消息"), false);
+  } finally {
+    await host?.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
