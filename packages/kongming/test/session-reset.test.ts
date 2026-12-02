@@ -719,6 +719,17 @@ await test("R07：/kongming-new 新建并换绑全新会话，旧会话保留、
     assert.ok(sysText.includes("新会话记忆\n"));
     assert.ok(nonSysText.includes("新会话第一句"));
     assert.equal(nonSysText.includes("旧会话消息"), false);
+
+    // 旧会话已解绑，不可再执行 /kongming-new；停用后拒绝继续新建
+    const oldErr = await host.ctx.commands.execute(
+      s1,
+      "/kongming-new",
+      [],
+      new AbortController().signal,
+    );
+    assert.equal(oldErr?.result.kind, "error");
+    await runtime.close();
+    await assert.rejects(() => runtime.newSession(), /孔明插件已停用/);
   } finally {
     await host?.close();
     await rm(root, { recursive: true, force: true });

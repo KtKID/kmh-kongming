@@ -216,6 +216,14 @@ await test("客户端监听到 /kongming-new 换绑新会话后，自动刷新�
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.deepEqual(opened, []);
 
+    // 若新增普通会话但固定 sessionId 未变，不应误触发跳转或刷新
+    const unrelatedId = randomUUID();
+    snapshot = { byId: { ...snapshot.byId, [unrelatedId]: {} } };
+    for (const fn of listeners) fn();
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    assert.equal(refreshed, 0);
+    assert.deepEqual(opened, []);
+
     // 模拟宿主 /kongming-new 换绑到 nextSessionId，且 sessions.list 收到新条目
     currentSessionId = nextSessionId;
     snapshot = { byId: { ...snapshot.byId, [nextSessionId]: {} } };
