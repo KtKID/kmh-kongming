@@ -291,3 +291,46 @@ await test("B3：超限截断时优先保留前面分区刚保存的新偏好与
   assert.ok(rendered.includes("- 刚记住的新偏好"));
   assert.equal(rendered.includes("早期规则一二三四五六七八九十"), false);
 });
+
+await test("P09：默认记忆注入提示词以 #以下是你的记忆内容 开头", async () => {
+  const root = await mkdtemp(join(tmpdir(), "kmh-memory-header-"));
+  const home = join(root, "home");
+  const projectDir = join(root, "proj");
+  let host;
+  try {
+    await mkdir(join(home, ".kongming"), { recursive: true });
+    await mkdir(projectDir);
+    await writeFile(join(home, ".kongming/MEMORY.frozen.md"), "测试记忆内容\n");
+    host = await createMockHost({
+      home,
+      projectDir,
+      replies: [
+        [
+          { type: "block-start", index: 0, blockType: "text" },
+          { type: "text-delta", index: 0, text: "好" },
+          { type: "block-end", index: 0, block: { type: "text", text: "好" } },
+          { type: "finish", reason: { kind: "stop" } },
+        ],
+      ],
+    });
+    host.agent.followup(
+      createUserMessage({
+        content: [{ type: "text", text: "hi" }],
+        source: { kind: "user" },
+      }),
+    );
+    await host.agent.whenIdle();
+    const request = host.requests[0];
+    assert.ok(request);
+    const system = request.messages
+      .filter((m) => m.role === "system")
+      .flatMap((m) => m.content)
+      .filter((b) => b.type === "text")
+      .map((b) => b.text)
+      .join("\n");
+    assert.ok(system.includes("#以下是你的记忆内容\n原始记忆文件："));
+  } finally {
+    await host?.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

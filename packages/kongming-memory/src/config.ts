@@ -4,6 +4,7 @@ import Schema from "@deepseek-ai/schemastery";
 const DEFAULT_MAX_FROZEN_CHARS = 30000;
 
 const promptTemplate = [
+  "#以下是你的记忆内容",
   "原始记忆文件：{{originalMemoryPath}}",
   "冻结记忆文件：{{frozenMemoryPath}}",
   "新记忆仅在必要时通过 kongming_memory_save 工具追加到原始文件（只能新增，不能修改或删除已有条目）；冻结文件由插件维护。",
