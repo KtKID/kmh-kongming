@@ -7,7 +7,7 @@ export interface Config {
   systemPrompt: string;
 }
 /** 插件配置。 */
-export const Config: Schema<Config> = Schema.object({
+export const Config: Schema<Config, Partial<Config>> = Schema.object({
   projectDir: Schema.string()
     .default("")
     .description(
